@@ -47,6 +47,11 @@ Tailwind 4 and daisyUI 5. It runs entirely on [Bun](https://bun.sh), both locall
 - **Installable PWA.** It works offline once visited, and map tiles you have viewed are cached.
 - **Privacy page (DSGVO).** There are no cookies and no tracking. Fonts are self-hosted, and all
   project data stays in the browser.
+- **Local diagnostics for the operator.** An opt-in diagnostics screen (`/diagnostics`) summarizes
+  anonymous usage counters - roofs drawn, module counts, export durations, PVGIS vs offline
+  yield, errors - plus how much browser storage each part of the app uses. Everything stays on
+  the device and can be exported as JSON or cleared. Customer names, addresses and roof shapes
+  are never recorded.
 
 ## Getting started
 
@@ -57,17 +62,17 @@ bun install
 bun run dev        # http://localhost:3021
 ```
 
-| Script              | What it does                                              |
-| ------------------- | --------------------------------------------------------- |
-| `bun run dev`       | Vite dev server (on Bun)                                  |
-| `bun run build`     | Production build into `build/`                            |
-| `bun run start`     | Serve the production build with Bun                       |
-| `bun run preview`   | Vite preview of the build                                 |
-| `bun run check`     | `svelte-check` type checking                              |
-| `bun run lint`      | Prettier and ESLint                                       |
-| `bun run test:unit` | Unit tests for layout geometry and economics (`bun test`) |
-| `bun run test:e2e`  | Playwright end-to-end tests (desktop and Pixel 7)         |
-| `bun run test`      | Both                                                      |
+| Script              | What it does                                                        |
+| ------------------- | ------------------------------------------------------------------- |
+| `bun run dev`       | Vite dev server (on Bun)                                            |
+| `bun run build`     | Production build into `build/`                                      |
+| `bun run start`     | Serve the production build with Bun                                 |
+| `bun run preview`   | Vite preview of the build                                           |
+| `bun run check`     | `svelte-check` type checking                                        |
+| `bun run lint`      | Prettier and ESLint                                                 |
+| `bun run test:unit` | Unit tests for layout, economics, projects, storage and diagnostics |
+| `bun run test:e2e`  | Playwright end-to-end tests (desktop and Pixel 7)                   |
+| `bun run test`      | Both                                                                |
 
 Install the browser once before the first E2E run: `bunx playwright install chromium`. The suite
 builds the app, serves it on port 4173 and mocks map tiles, Nominatim and PVGIS, so it runs offline.
@@ -77,7 +82,8 @@ To also hit the real PVGIS API, set `PVGIS=1`.
 
 ### Vercel
 
-`vercel.json` pins `bunVersion`, so installs, builds and the server function all run on Bun. When the
+`vercel.json` pins `bunVersion`, so installs, builds and the server function all run on Bun, and sets
+the security headers (CSP, `nosniff`, frame deny, referrer and permissions policy). When the
 `VERCEL` environment variable is present, `svelte.config.js` switches to `@sveltejs/adapter-vercel`
 with the `experimental_bun1.x` runtime. No further setup is needed.
 
@@ -106,7 +112,8 @@ src/
     +page.svelte          planner: map, drawing, sidebar, exports
     api/yield/+server.ts  PVGIS proxy (PVGIS has no CORS)
     history/              archived customers
-    settings/             language, branding, app install
+    settings/             language, branding, app install, diagnostics link
+    diagnostics/          opt-in local usage insights, storage sizes, JSON export
     privacy/              DSGVO / GDPR notice
   lib/
     solar/layout.ts       roof projection, grid packing, azimuth
@@ -120,6 +127,7 @@ src/
     branding.ts           branding and customer types and persistence
     projects.ts           current project and history
     language.ts           language override for Paraglide
+    telemetry.ts          local-only, opt-in usage counters (no customer data)
 messages/{en,de}.json     translations
 e2e/                      Playwright specs and fixtures
 tests/unit/               bun test specs

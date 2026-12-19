@@ -40,6 +40,7 @@
 	style:--roof-color={color}
 	data-testid="roof-card"
 	onclick={onselect}
+	onfocusin={onselect}
 >
 	<span class="absolute inset-y-0 left-0 w-1.5" style:background-color={color}></span>
 

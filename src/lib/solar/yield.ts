@@ -1,4 +1,5 @@
 import type { LatLng } from './layout';
+import { track } from '$lib/telemetry';
 
 export interface RoofYield {
 	/** kWh per kWp and year. */
@@ -36,7 +37,24 @@ export function yieldKey(center: LatLng, tilt: number, azimuth: number): string 
 
 function readCache(): Record<string, number> {
 	try {
-		return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}');
+		return parseYieldCache(localStorage.getItem(CACHE_KEY));
+	} catch {
+		// No storage (SSR, tests, locked-down browser): run without a cache.
+		return {};
+	}
+}
+
+/** Reads cached yields defensively: corrupt, foreign or non-numeric entries are ignored. */
+export function parseYieldCache(raw: string | null): Record<string, number> {
+	if (!raw) return {};
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+		const cache: Record<string, number> = {};
+		for (const [key, value] of Object.entries(parsed)) {
+			if (typeof value === 'number' && Number.isFinite(value) && value > 0) cache[key] = value;
+		}
+		return cache;
 	} catch {
 		return {};
 	}
@@ -58,13 +76,28 @@ export function fetchYield(key: string): Promise<number | null> {
 	const [lat, lon, tilt, azimuth] = key.split(',');
 	const request = fetch(`/api/yield?${new URLSearchParams({ lat, lon, tilt, azimuth })}`)
 		.then(async (response) => {
-			if (!response.ok) return null;
+			if (!response.ok) {
+				track('yield.estimate');
+				return null;
+			}
 			const { yearly } = (await response.json()) as { yearly: number };
+			if (typeof yearly !== 'number') {
+				track('yield.estimate');
+				return null;
+			}
 			cache[key] = yearly;
-			localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+			try {
+				localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+			} catch {
+				// Quota or private mode: the in-memory cache still helps this session.
+			}
+			track('yield.pvgis');
 			return yearly;
 		})
-		.catch(() => null)
+		.catch(() => {
+			track('yield.estimate');
+			return null;
+		})
 		.finally(() => pending.delete(key));
 	pending.set(key, request);
 	return request;

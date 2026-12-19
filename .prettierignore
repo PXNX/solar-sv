@@ -2,3 +2,6 @@
 package-lock.json
 pnpm-lock.yaml
 bun.lock
+
+# Generated Paraglide cache (git-ignored, rewritten by the dev server)
+project.inlang/cache

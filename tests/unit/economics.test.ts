@@ -75,6 +75,41 @@ describe('computeEconomics', () => {
 			expect(HOUSEHOLD_PRESETS[i]).toBeGreaterThan(HOUSEHOLD_PRESETS[i - 1]);
 		}
 	});
+
+	test('no production means no benefit and no payback', () => {
+		const result = computeEconomics(0, 0, 0, economics());
+		expect(result.annualBenefit).toBe(0);
+		expect(result.payback).toBe(Infinity);
+		expect(result.autarky).toBe(0);
+		expect(result.selfConsumption).toBe(0);
+	});
+
+	test('a battery with zero capacity behaves like none', () => {
+		const none = computeEconomics(8000, 8, 5000, economics());
+		const zero = computeEconomics(
+			8000,
+			8,
+			5000,
+			economics({ battery: { enabled: true, capacity: 0, price: 0 } })
+		);
+		expect(zero.selfUse).toBeCloseTo(none.selfUse, 6);
+	});
+
+	test('shares stay within 0–1 and feed-in is never negative', () => {
+		for (const production of [0, 1000, 8000, 50_000]) {
+			const result = computeEconomics(
+				production,
+				production / 1000,
+				5000,
+				economics({ battery: { enabled: true, capacity: 20, price: 9000 } })
+			);
+			expect(result.autarky).toBeGreaterThanOrEqual(0);
+			expect(result.autarky).toBeLessThanOrEqual(1);
+			expect(result.selfConsumption).toBeGreaterThanOrEqual(0);
+			expect(result.selfConsumption).toBeLessThanOrEqual(1);
+			expect(result.feedIn).toBeGreaterThanOrEqual(0);
+		}
+	});
 });
 
 describe('yield fallback', () => {

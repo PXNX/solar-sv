@@ -32,6 +32,41 @@ test.describe('phone layout', () => {
 		expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(viewport.width);
 	});
 
+	test('drawing toolbar does not cover the zoom controls', async ({ page }) => {
+		const zoom = page.locator('.leaflet-control-zoom');
+		await expect(zoom).toBeVisible();
+		await page.getByRole('button', { name: 'Draw roof face' }).click();
+		const toolbar = (await page.getByText('Step 1 · Eave').locator('..').boundingBox())!;
+
+		// On phone widths the zoom buttons hide while the toolbar is open instead of being covered.
+		await expect(zoom).toBeHidden();
+		const viewport = page.viewportSize()!;
+		expect(toolbar.x).toBeGreaterThanOrEqual(0);
+		expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(viewport.width);
+
+		await page.keyboard.press('Escape');
+		await expect(zoom).toBeVisible();
+	});
+
+	test('address suggestions grow the sheet instead of being clipped', async ({ page }) => {
+		const sheet = page.getByTestId('sidebar');
+		const before = (await sheet.boundingBox())!;
+		await page.locator('aside input[autocomplete="street-address"]').fill('Schlossplatz');
+		const listbox = page.getByRole('listbox', { name: 'Address' });
+		await expect(listbox).toBeVisible();
+
+		const during = (await sheet.boundingBox())!;
+		const list = (await listbox.boundingBox())!;
+		expect(during.height).toBeGreaterThan(before.height);
+		expect(list.y + list.height).toBeLessThanOrEqual(during.y + during.height + 1);
+
+		await page.keyboard.press('Escape');
+		await expect(listbox).toBeHidden();
+		await expect
+			.poll(async () => (await sheet.boundingBox())!.height)
+			.toBeLessThanOrEqual(page.viewportSize()!.height * 0.43);
+	});
+
 	test('exports the same landscape image as on desktop', async ({ page }) => {
 		await drawRoof(page, { x: -120, y: -150 });
 		await expect(page.getByTestId('roof-card')).toHaveCount(1);

@@ -11,7 +11,7 @@ export const OPERATOR = {
 };
 
 /** Date the privacy policy text was last reviewed. */
-export const PRIVACY_UPDATED = new Date('2026-09-24');
+export const PRIVACY_UPDATED = new Date('2026-12-19');
 
 export const operatorComplete = Object.values(OPERATOR)
 	.slice(0, 4)

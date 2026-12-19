@@ -5,6 +5,8 @@ import type { RequestHandler } from './$types';
 export const prerender = false;
 
 const PVGIS = 'https://re.jrc.ec.europa.eu/api/v5_3/PVcalc';
+/** PVGIS is normally fast; a hung upstream must never keep the request alive. */
+const UPSTREAM_TIMEOUT_MS = 8000;
 
 function param(url: URL, name: string, min: number, max: number): number {
 	const raw = url.searchParams.get(name);
@@ -31,18 +33,31 @@ export const GET: RequestHandler = async ({ url, fetch, setHeaders }) => {
 		aspect: aspect.toFixed(0),
 		outputformat: 'json'
 	});
-	const response = await fetch(`${PVGIS}?${query}`);
+	let response: Response;
+	try {
+		response = await fetch(`${PVGIS}?${query}`, {
+			signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
+		});
+	} catch {
+		error(502, 'PVGIS unavailable');
+	}
 	if (!response.ok) error(502, 'PVGIS unavailable');
 
-	const data = await response.json();
+	let data: { outputs?: { totals?: { fixed?: { E_y?: unknown } }; monthly?: { fixed?: unknown } } };
+	try {
+		data = await response.json();
+	} catch {
+		error(502, 'Unexpected PVGIS response');
+	}
 	const yearly = data?.outputs?.totals?.fixed?.E_y;
-	if (typeof yearly !== 'number') error(502, 'Unexpected PVGIS response');
+	if (typeof yearly !== 'number' || !Number.isFinite(yearly))
+		error(502, 'Unexpected PVGIS response');
 
 	// Solar climate data does not change; let the CDN keep answers for a month.
 	setHeaders({ 'cache-control': 'public, max-age=86400, s-maxage=2592000' });
 	return json({
 		yearly,
-		monthly: (data.outputs.monthly?.fixed ?? []).map((month: { E_m: number }) => month.E_m),
+		monthly: ((data.outputs?.monthly?.fixed ?? []) as { E_m: number }[]).map((month) => month.E_m),
 		source: 'PVGIS'
 	});
 };

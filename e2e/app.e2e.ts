@@ -87,6 +87,39 @@ test.describe('imagery alignment', () => {
 			await page.locator('.leaflet-orthophotos-pane').evaluate((el) => el.style.transform)
 		).toBe('');
 	});
+	test('the offset can be reset', async ({ page }) => {
+		await startWithCustomer(page);
+		await page.getByRole('button', { name: 'Align satellite imagery with the street map' }).click();
+		await page.getByRole('button', { name: 'Shift east (→)' }).click();
+		await expect(page.getByText('E 0.25 m')).toBeVisible();
+		await page.getByRole('button', { name: 'Reset offset' }).click();
+		await expect(page.getByText('E 0.00 m')).toBeVisible();
+		await expect(page.getByText('N 0.00 m')).toBeVisible();
+	});
+});
+
+test.describe('accessibility', () => {
+	test('every control on every screen has an accessible name', async ({ page }) => {
+		for (const path of ['/', '/settings', '/history', '/privacy', '/diagnostics']) {
+			await page.goto(path);
+			await expect(page.locator('h1').first()).toBeVisible();
+			const unnamed = await page.evaluate(() =>
+				[...document.querySelectorAll('button, a[href], input, select, textarea')]
+					.filter((element) => {
+						const style = getComputedStyle(element);
+						if (style.display === 'none' || style.visibility === 'hidden') return false;
+						const text = (element.textContent ?? '').trim();
+						const label = element.getAttribute('aria-label') ?? element.getAttribute('title') ?? '';
+						const linked = element.id ? document.querySelector(`label[for="${element.id}"]`) : null;
+						const wrapped = element.closest('label');
+						const placeholder = element.getAttribute('placeholder') ?? '';
+						return !text && !label && !linked && !wrapped && !placeholder;
+					})
+					.map((element) => `${path}: ${element.outerHTML.slice(0, 90)}`)
+			);
+			expect(unnamed).toEqual([]);
+		}
+	});
 });
 
 test.describe('state orthophotos', () => {
@@ -124,7 +157,7 @@ test.describe('state orthophotos', () => {
 	test('switching to Esri hides the orthophotos and is remembered', async ({ page }) => {
 		await startWithCustomer(page);
 		const choice = page.getByRole('group', { name: 'Aerial imagery' });
-		const official = choice.getByRole('button', { name: 'Official · Baden-Württemberg' });
+		const official = choice.getByRole('button', { name: 'Official' });
 		const esri = choice.getByRole('button', { name: 'Esri' });
 		const orthophotos = page.locator('.leaflet-orthophotos-pane img');
 		const attribution = page.locator('.leaflet-control-attribution');

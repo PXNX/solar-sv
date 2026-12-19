@@ -1,4 +1,4 @@
-import { defineCustomClientStrategy } from '$lib/paraglide/runtime';
+import { defineCustomClientStrategy, locales } from '$lib/paraglide/runtime';
 
 /** Set only when the user picks a language in Settings; absent means "follow the browser". */
 export const LANGUAGE_KEY = 'solar-language';
@@ -13,7 +13,11 @@ export function registerLanguageStrategy() {
 	if (registered) return;
 	registered = true;
 	defineCustomClientStrategy('custom-choice', {
-		getLocale: () => localStorage.getItem(LANGUAGE_KEY) ?? undefined,
+		getLocale: () => {
+			const stored = localStorage.getItem(LANGUAGE_KEY);
+			// Ignore stale or hand-edited values instead of feeding them to Paraglide.
+			return stored && (locales as readonly string[]).includes(stored) ? stored : undefined;
+		},
 		setLocale: () => {}
 	});
 }

@@ -74,11 +74,21 @@ test.describe('customer history', () => {
 		await expect(page.getByRole('listitem')).toHaveCount(1);
 		await expect(page.getByRole('listitem')).toContainText('Bernd Probe');
 
-		page.once('dialog', (dialog) => dialog.accept());
-		await page.getByRole('button', { name: 'Delete' }).click();
+		await page.getByPlaceholder('Search customers…').fill('zzz');
+		await expect(page.getByTestId('no-matches')).toBeVisible();
+		await expect(page.getByRole('listitem')).toHaveCount(0);
 		await page.getByPlaceholder('Search customers…').fill('');
+
+		await page.getByRole('listitem').first().getByRole('button', { name: 'Delete' }).click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect(page.getByRole('listitem')).toHaveCount(2);
+
+		await page.getByRole('listitem').first().getByRole('button', { name: 'Delete' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
 		await expect(page.getByRole('listitem')).toHaveCount(1);
-		await expect(page.getByRole('listitem')).toContainText('Anna Beispiel');
+		await expect(page.getByRole('listitem')).toContainText('Bernd Probe');
 	});
 
 	test('an empty history explains how to fill it', async ({ page }) => {

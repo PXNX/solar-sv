@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_SETTINGS, layoutRoof, type LatLng, type Roof } from '../../src/lib/solar/layout';
+import {
+	DEFAULT_SETTINGS,
+	layoutRoof,
+	normalizeSettings,
+	type LatLng,
+	type Roof
+} from '../../src/lib/solar/layout';
 
 const LAT = 48.7758;
 const LNG = 9.1829;
@@ -119,5 +125,123 @@ describe('facingAzimuth', () => {
 	test('is undefined on the eave line itself', async () => {
 		const { facingAzimuth } = await import('../../src/lib/solar/layout');
 		expect(facingAzimuth([at(0, 0), at(10, 0)], at(5, 0))).toBeNull();
+	});
+});
+
+/** Even-odd ray casting, in metres. */
+function inside(point: { x: number; y: number }, polygon: { x: number; y: number }[]): boolean {
+	let result = false;
+	for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+		const a = polygon[i];
+		const b = polygon[j];
+		if (
+			a.y > point.y !== b.y > point.y &&
+			point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
+		) {
+			result = !result;
+		}
+	}
+	return result;
+}
+
+describe('layoutRoof edge cases', () => {
+	test('north-facing roofs report 0°, never 360°', () => {
+		const north = layoutRoof(
+			roof([at(0, 0), at(10, 0), at(10, -6), at(0, -6)], 30),
+			DEFAULT_SETTINGS
+		);
+		expect(north.azimuth).toBeCloseTo(0, 5);
+	});
+
+	test('a rotated eave keeps the module grid parallel to it', () => {
+		const angle = (30 * Math.PI) / 180;
+		const dir = { x: Math.cos(angle), y: Math.sin(angle) };
+		const normal = { x: -dir.y, y: dir.x };
+		const corner = (u: number, v: number) => at(u * dir.x + v * normal.x, u * dir.y + v * normal.y);
+		const layout = layoutRoof(
+			roof([corner(0, 0), corner(10, 0), corner(10, 6), corner(0, 6)], 30),
+			DEFAULT_SETTINGS
+		);
+		expect(layout.panels.length).toBeGreaterThan(0);
+		// The first module edge runs along the eave.
+		const [a, b] = layout.panels[0].map(metres);
+		const edge = { x: b.x - a.x, y: b.y - a.y };
+		const length = Math.hypot(edge.x, edge.y);
+		expect(Math.abs((edge.x * dir.y - edge.y * dir.x) / length)).toBeCloseTo(0, 3);
+		// Down-slope is 150° for this orientation.
+		expect(layout.azimuth).toBeCloseTo(150, 3);
+	});
+
+	test('a concave L-shaped roof only gets modules fully inside it', () => {
+		const outline = [at(0, 0), at(12, 0), at(12, 5), at(6, 5), at(6, 10), at(0, 10)];
+		const polygon = outline.map(metres);
+		const layout = layoutRoof(roof(outline, 20), DEFAULT_SETTINGS);
+		expect(layout.panels.length).toBeGreaterThan(0);
+		for (const corner of layout.panels.flat().map(metres)) {
+			expect(inside(corner, polygon)).toBe(true);
+		}
+	});
+
+	test('panel area and coverage agree with the module count', () => {
+		const layout = layoutRoof(roof(rectangle, 35), DEFAULT_SETTINGS);
+		const moduleArea = DEFAULT_SETTINGS.length * DEFAULT_SETTINGS.width;
+		expect(layout.panelArea).toBeCloseTo(layout.panels.length * moduleArea, 6);
+		expect(layout.coverage).toBeCloseTo(layout.panelArea / layout.roofArea, 6);
+	});
+
+	test('a larger edge margin or gap never fits more modules', () => {
+		const base = layoutRoof(roof(rectangle, 30), DEFAULT_SETTINGS).panels.length;
+		for (const settings of [
+			{ ...DEFAULT_SETTINGS, margin: 0.6 },
+			{ ...DEFAULT_SETTINGS, gap: 0.3 }
+		]) {
+			expect(layoutRoof(roof(rectangle, 30), settings).panels.length).toBeLessThanOrEqual(base);
+		}
+	});
+
+	test('reversing the outline keeps the count and area, flips the facing', () => {
+		const ccw = layoutRoof(roof(rectangle, 25), DEFAULT_SETTINGS);
+		const cw = layoutRoof(roof([...rectangle].reverse(), 25), DEFAULT_SETTINGS);
+		expect(cw.panels.length).toBe(ccw.panels.length);
+		// Different projection origins (first point) cause sub-mm² rounding differences.
+		expect(cw.planArea).toBeCloseTo(ccw.planArea, 3);
+		expect(cw.roofArea).toBeCloseTo(ccw.roofArea, 3);
+		expect(cw.azimuth).toBeCloseTo((ccw.azimuth + 180) % 360, 5);
+	});
+
+	test('a zero grid step yields no modules instead of an endless loop', () => {
+		const settings = { ...DEFAULT_SETTINGS, width: 0, gap: 0 };
+		expect(layoutRoof(roof(rectangle, 30), settings).panels).toEqual([]);
+	});
+});
+
+describe('normalizeSettings', () => {
+	test('garbage falls back to the defaults', () => {
+		for (const value of [null, undefined, 'wide', 42, [1, 2], true]) {
+			expect(normalizeSettings(value)).toEqual(DEFAULT_SETTINGS);
+		}
+	});
+
+	test('keeps valid values, clamps out-of-range ones, drops wrong types', () => {
+		const settings = normalizeSettings({
+			length: 2,
+			width: 0,
+			gap: -1,
+			margin: 99,
+			watts: 'high',
+			cost: 300,
+			orientation: 'landscape'
+		});
+		expect(settings.length).toBe(2);
+		expect(settings.width).toBe(0.3);
+		expect(settings.gap).toBe(0);
+		expect(settings.margin).toBe(2);
+		expect(settings.watts).toBe(DEFAULT_SETTINGS.watts);
+		expect(settings.cost).toBe(300);
+		expect(settings.orientation).toBe('landscape');
+	});
+
+	test('an unknown orientation keeps the default', () => {
+		expect(normalizeSettings({ orientation: 'diagonal' }).orientation).toBe('portrait');
 	});
 });

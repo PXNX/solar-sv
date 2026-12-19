@@ -7,10 +7,17 @@
 	import ReloadPrompt from '$lib/components/ReloadPrompt.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { trackInstallability } from '$lib/pwa.svelte';
+	import { track } from '$lib/telemetry';
+	import { page } from '$app/state';
 
 	let { children } = $props();
 
 	const webManifestLink = pwaInfo ? pwaInfo.webManifest.linkTag : '';
+
+	// Anonymous route counter for the local diagnostics screen; a no-op when disabled.
+	$effect(() => {
+		track('page.view', { route: page.url.pathname });
+	});
 
 	onMount(() => {
 		document.documentElement.lang = getLocale();

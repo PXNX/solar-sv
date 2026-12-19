@@ -64,6 +64,38 @@ export const DEFAULT_SETTINGS: PanelSettings = {
 	cost: 250
 };
 
+/** Limits of the settings inputs; stored values are clamped into them. */
+const SETTING_RANGE = {
+	length: [0.3, 3],
+	width: [0.3, 3],
+	gap: [0, 1],
+	margin: [0, 2],
+	watts: [50, 1000],
+	cost: [0, 10000]
+} as const satisfies Record<string, [number, number]>;
+
+/**
+ * Reads module settings from untrusted storage (JSON.parse output): wrong types fall back to the
+ * defaults and numbers are clamped, so a corrupt entry can never feed a zero grid step or a
+ * ridiculous module size into the layout.
+ */
+export function normalizeSettings(stored: unknown): PanelSettings {
+	const settings = { ...DEFAULT_SETTINGS };
+	if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return settings;
+	const value = stored as Record<string, unknown>;
+	for (const key of Object.keys(SETTING_RANGE) as (keyof typeof SETTING_RANGE)[]) {
+		const [min, max] = SETTING_RANGE[key];
+		const raw = value[key];
+		if (typeof raw === 'number' && Number.isFinite(raw)) {
+			settings[key] = Math.min(max, Math.max(min, raw));
+		}
+	}
+	if (value.orientation === 'portrait' || value.orientation === 'landscape') {
+		settings.orientation = value.orientation;
+	}
+	return settings;
+}
+
 const EARTH_RADIUS = 6378137;
 const DEG = Math.PI / 180;
 const EPS = 1e-9;
@@ -146,12 +178,39 @@ function segmentEntersRect(a: Point, b: Point, r: Rect): boolean {
 	return t1 - t0 > EPS;
 }
 
-/** A rectangle lies inside a simple polygon iff its centre is inside and no polygon edge cuts into it. */
-function rectFits(r: Rect, poly: Point[]): boolean {
+/** A polygon edge with its bounding box, so most edges are rejected without clipping maths. */
+interface Edge {
+	a: Point;
+	b: Point;
+	minX: number;
+	minY: number;
+	maxX: number;
+	maxY: number;
+}
+
+function edgesOf(poly: Point[]): Edge[] {
+	return poly.map((a, i) => {
+		const b = poly[(i + 1) % poly.length];
+		return {
+			a,
+			b,
+			minX: Math.min(a.x, b.x),
+			minY: Math.min(a.y, b.y),
+			maxX: Math.max(a.x, b.x),
+			maxY: Math.max(a.y, b.y)
+		};
+	});
+}
+
+/** A rectangle lies inside a simple polygon iff its centre is inside and no edge cuts into it. */
+function rectFits(r: Rect, poly: Point[], edges: Edge[]): boolean {
 	const center = { x: (r.minX + r.maxX) / 2, y: (r.minY + r.maxY) / 2 };
 	if (!pointInPolygon(center, poly)) return false;
-	for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-		if (segmentEntersRect(poly[j], poly[i], r)) return false;
+	for (const edge of edges) {
+		if (edge.maxX <= r.minX || edge.minX >= r.maxX || edge.maxY <= r.minY || edge.minY >= r.maxY) {
+			continue;
+		}
+		if (segmentEntersRect(edge.a, edge.b, r)) return false;
 	}
 	return true;
 }
@@ -180,6 +239,7 @@ function packGrid(roof: Point[], grid: Grid): Rect[] {
 	const maxX = Math.max(...roof.map((p) => p.x));
 	const minY = Math.min(...roof.map((p) => p.y));
 	const maxY = Math.max(...roof.map((p) => p.y));
+	const edges = edgesOf(roof);
 
 	let best: Rect[] = [];
 	let bestBalance = Infinity;
@@ -202,7 +262,7 @@ function packGrid(roof: Point[], grid: Grid): Rect[] {
 						maxX: x + cellW + marginX,
 						maxY: y + cellH + marginY
 					};
-					if (rectFits(keepOut, roof))
+					if (rectFits(keepOut, roof, edges))
 						cells.push({ minX: x, minY: y, maxX: x + cellW, maxY: y + cellH });
 				}
 			}
@@ -280,7 +340,8 @@ export function layoutRoof(roof: Roof, settings: PanelSettings): RoofLayout {
 		marginX: settings.margin,
 		marginY: settings.margin * cosPitch
 	};
-	const rects = w > 0 && h > 0 ? packGrid(plan.map(toRoof), grid) : [];
+	const rects =
+		w > 0 && h > 0 && grid.stepX > 0 && grid.stepY > 0 ? packGrid(plan.map(toRoof), grid) : [];
 
 	const panels = rects.map((r) => [
 		toMap({ x: r.minX, y: r.minY }),

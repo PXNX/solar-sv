@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { ORTHOPHOTO_HOSTS, ORTHOPHOTOS, visibleOrthophotos } from '../../src/lib/map/imagery';
+import {
+	ORTHOPHOTO_HOSTS,
+	ORTHOPHOTOS,
+	overlaps,
+	visibleOrthophotos
+} from '../../src/lib/map/imagery';
+import type { LatLng } from '../../src/lib/solar/layout';
 
 /** A view of roughly one street block (zoom 19) around a point. */
 const around = (lat: number, lng: number, half = 0.002) => ({
@@ -56,5 +62,44 @@ describe('visibleOrthophotos', () => {
 		for (const source of ORTHOPHOTOS) {
 			expect(ORTHOPHOTO_HOSTS).toContain(new URL(source.url).host);
 		}
+	});
+});
+
+describe('overlaps', () => {
+	/** A 10 × 10 degree square, like one simplified state outline. */
+	const square: LatLng[][] = [
+		[
+			[0, 0],
+			[0, 10],
+			[10, 10],
+			[10, 0]
+		]
+	];
+	const view = (south: number, west: number, north: number, east: number) => ({
+		south,
+		west,
+		north,
+		east
+	});
+
+	test('a view inside the outline overlaps', () => {
+		expect(overlaps(view(2, 2, 3, 3), square)).toBe(true);
+	});
+
+	test('a view crossing one edge overlaps', () => {
+		expect(overlaps(view(-1, 4, 1, 6), square)).toBe(true);
+	});
+
+	test('a view containing the outline overlaps', () => {
+		expect(overlaps(view(-5, -5, 15, 15), square)).toBe(true);
+	});
+
+	test('a view far away does not', () => {
+		expect(overlaps(view(30, 30, 31, 31), square)).toBe(false);
+		expect(overlaps(view(-30, 4, -20, 6), square)).toBe(false);
+	});
+
+	test('no rings means no overlap', () => {
+		expect(overlaps(view(0, 0, 1, 1), [])).toBe(false);
 	});
 });

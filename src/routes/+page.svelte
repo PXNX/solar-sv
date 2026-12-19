@@ -40,11 +40,13 @@
 	import FluentDocumentPdf24Regular from '~icons/fluent/document-pdf-24-regular';
 	import FluentLocation24Filled from '~icons/fluent/location-24-filled';
 	import FluentCheckmarkCircle24Regular from '~icons/fluent/checkmark-circle-24-regular';
+	import FluentWarning24Regular from '~icons/fluent/warning-24-regular';
 
 	import { Badge, Button, IconButton } from '$lib/components/ui';
 	import RoofCard from '$lib/components/RoofCard.svelte';
 	import AddressInput, { type ResolvedAddress } from '$lib/components/AddressInput.svelte';
 	import EconomicsPanel from '$lib/components/EconomicsPanel.svelte';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { computeEconomics } from '$lib/solar/economics';
 	import { cachedYield, estimateYield, fetchYield, yieldKey } from '$lib/solar/yield';
 	import { roofColor } from '$lib/solar/colors';
@@ -52,9 +54,11 @@
 		DEFAULT_SETTINGS,
 		facingAzimuth,
 		layoutRoof,
+		normalizeSettings,
 		type LatLng,
 		type PanelSettings,
-		type Roof
+		type Roof,
+		type RoofLayout
 	} from '$lib/solar/layout';
 	import { persistedBranding } from '$lib/branding';
 	import { visibleOrthophotos } from '$lib/map/imagery';
@@ -65,10 +69,11 @@
 		persistedHistory,
 		persistedProject
 	} from '$lib/projects';
-	import { createPersistentState } from '$lib/utils/storeutils';
+	import { createPersistentState, asFiniteNumber, asObject } from '$lib/utils/storeutils';
 	import { canvasToBlob, downloadBlob, renderElement } from '$lib/utils/screenshot';
 	import { compassLabel, formatEuro, formatNumber } from '$lib/utils/format';
 	import { m } from '$lib/paraglide/messages';
+	import { track } from '$lib/telemetry';
 
 	const STUTTGART: LatLng = [48.7758, 9.1829];
 	const DEFAULT_PITCH = 35;
@@ -80,12 +85,28 @@
 		'solar-settings',
 		DEFAULT_SETTINGS,
 		JSON.stringify,
-		(value) => ({ ...DEFAULT_SETTINGS, ...JSON.parse(value) })
+		(value) => normalizeSettings(JSON.parse(value))
 	);
 	const [storedProject, saveProject] = persistedProject();
 	const [storedView, saveView] = createPersistentState<{ center: LatLng; zoom: number } | null>(
 		'solar-view',
-		null
+		null,
+		JSON.stringify,
+		(value) => {
+			const stored = asObject(JSON.parse(value));
+			const center = stored.center;
+			if (
+				!Array.isArray(center) ||
+				center.length !== 2 ||
+				!center.every((n) => typeof n === 'number' && Number.isFinite(n))
+			) {
+				return null;
+			}
+			return {
+				center: [center[0], center[1]] as LatLng,
+				zoom: Math.min(22, Math.max(3, asFiniteNumber(stored.zoom, 17)))
+			};
+		}
 	);
 
 	let settings = $state(storedSettings);
@@ -95,7 +116,23 @@
 	$effect(() => saveSettings($state.snapshot(settings)));
 	$effect(() => saveProject($state.snapshot(project)));
 
-	const layouts = $derived(project.roofs.map((roof) => layoutRoof(roof, settings)));
+	let layoutCache: Record<string, RoofLayout> = {};
+	/**
+	 * Roof geometry is the hot path while sliders move: reuse the layout when only unrelated
+	 * state (roof name, another roof, customer) changed. The cache is keyed by everything the
+	 * layout actually reads.
+	 */
+	function layoutFor(roof: Roof): RoofLayout {
+		const key = `${roof.pitch}|${settings.length}|${settings.width}|${settings.orientation}|${settings.gap}|${settings.margin}|${JSON.stringify(roof.outline)}`;
+		let layout = layoutCache[key];
+		if (!layout) {
+			if (Object.keys(layoutCache).length >= 256) layoutCache = {};
+			layout = layoutRoof(roof, settings);
+			layoutCache[key] = layout;
+		}
+		return layout;
+	}
+	const layouts = $derived(project.roofs.map(layoutFor));
 	const totalPanels = $derived(layouts.reduce((sum, l) => sum + l.panels.length, 0));
 
 	// Specific yield (kWh/kWp) per roof: PVGIS when reachable, otherwise a rough estimate.
@@ -163,8 +200,12 @@
 	let points = $state<LatLng[]>([]);
 
 	let onboarding = $state(isEmptyProject(storedProject));
-	let toast = $state<string | null>(null);
+	let toast = $state<{ text: string; tone: 'success' | 'error' } | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout>;
+	/** True while the address suggestions are open, so the mobile sheet can grow. */
+	let addressOpen = $state(false);
+	/** Roof list awaiting "remove all" confirmation. */
+	let confirmClearRoofs = $state(false);
 
 	let exporting = $state<'png' | 'pdf' | null>(null);
 	/** While capturing: plan-style labels, no selection, no customer pin. */
@@ -174,10 +215,15 @@
 	// differently from place to place. Like iD/JOSM, we let the user shift the imagery onto the
 	// street map instead of guessing a correction.
 	const ALIGN_STEP = 0.25;
-	const [storedOffset, saveOffset] = createPersistentState('solar-imagery-offset', {
-		east: 0,
-		north: 0
-	});
+	const [storedOffset, saveOffset] = createPersistentState(
+		'solar-imagery-offset',
+		{ east: 0, north: 0 },
+		JSON.stringify,
+		(value) => {
+			const stored = asObject(JSON.parse(value));
+			return { east: asFiniteNumber(stored.east), north: asFiniteNumber(stored.north) };
+		}
+	);
 	let imageryOffset = $state(storedOffset);
 	let aligning = $state(false);
 	let imageryPane = $state<HTMLElement>();
@@ -190,7 +236,9 @@
 	// so the user may switch back per preference.
 	const [storedImagerySource, saveImagerySource] = createPersistentState<'official' | 'esri'>(
 		'solar-imagery-source',
-		'official'
+		'official',
+		JSON.stringify,
+		(value) => (JSON.parse(value) === 'esri' ? 'esri' : 'official')
 	);
 	let imagerySource = $state(storedImagerySource);
 	$effect(() => saveImagerySource(imagerySource));
@@ -254,10 +302,29 @@
 		aligning = true;
 	}
 
-	function showToast(message: string) {
-		toast = message;
+	/** Leaves alignment mode and records the final offset for diagnostics. */
+	function stopAligning() {
+		aligning = false;
+		if (imageryOffset.east !== 0 || imageryOffset.north !== 0) {
+			track('imagery.aligned', { east: imageryOffset.east, north: imageryOffset.north });
+		}
+	}
+
+	function chooseImagery(source: 'official' | 'esri') {
+		imagerySource = source;
+		track('imagery.changed', { source });
+	}
+
+	/** Brings the map back to the geocoded customer after panning around. */
+	function showCustomerOnMap() {
+		if (project.customer.location)
+			map?.setView(project.customer.location, Math.max(map.getZoom(), 19));
+	}
+
+	function showToast(message: string, tone: 'success' | 'error' = 'success') {
+		toast = { text: message, tone };
 		clearTimeout(toastTimer);
-		toastTimer = setTimeout(() => (toast = null), 3500);
+		toastTimer = setTimeout(() => (toast = null), tone === 'error' ? 6000 : 3500);
 	}
 
 	function handleMapClick(e: L.LeafletMouseEvent) {
@@ -299,6 +366,7 @@
 		cursor = null;
 		selectedId = null;
 		map?.doubleClickZoom.disable();
+		track('draw.started');
 	}
 
 	function stopDrawing() {
@@ -318,11 +386,16 @@
 		};
 		project.roofs.push(roof);
 		selectedId = roof.id;
+		track('roof.added', { modules: layoutRoof(roof, settings).panels.length });
 		stopDrawing();
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
-		if (e.target instanceof HTMLInputElement || onboarding) return;
+		if (onboarding) {
+			if (e.key === 'Escape') onboarding = false;
+			return;
+		}
+		if (e.target instanceof HTMLInputElement) return;
 		if (aligning) {
 			const nudges: Record<string, [number, number]> = {
 				ArrowLeft: [-ALIGN_STEP, 0],
@@ -333,7 +406,7 @@
 			if (e.key in nudges) {
 				e.preventDefault();
 				nudgeImagery(...nudges[e.key]);
-			} else if (e.key === 'Escape' || e.key === 'Enter') aligning = false;
+			} else if (e.key === 'Escape' || e.key === 'Enter') stopAligning();
 			return;
 		}
 		if (!drawing) return;
@@ -351,6 +424,15 @@
 	function deleteRoof(id: string) {
 		project.roofs = project.roofs.filter((r) => r.id !== id);
 		if (selectedId === id) selectedId = null;
+		track('roof.deleted');
+	}
+
+	function clearRoofs() {
+		const removed = project.roofs.length;
+		project.roofs = [];
+		selectedId = null;
+		confirmClearRoofs = false;
+		track('roofs.cleared', { count: removed });
 	}
 
 	function selectRoof(id: string) {
@@ -367,13 +449,17 @@
 	function startNewCustomer() {
 		const [history, saveHistory] = persistedHistory();
 		const archived = !isEmptyProject(project);
+		const roofCount = project.roofs.length;
 		saveHistory(archive(history, $state.snapshot(project), $state.snapshot(settings)));
 		stopDrawing();
 		aligning = false;
 		selectedId = null;
 		project = newProject($state.snapshot(project.economics));
 		onboarding = true;
-		if (archived) showToast(m.archived_toast());
+		if (archived) {
+			showToast(m.archived_toast());
+			track('customer.archived', { roofs: roofCount });
+		}
 	}
 
 	function startPlanning() {
@@ -446,10 +532,12 @@
 
 	async function runExport(kind: 'png' | 'pdf') {
 		exporting = kind;
+		const started = performance.now();
 		try {
 			const { canvas, credits } = await captureMap();
 			if (kind === 'png') {
 				downloadBlob(await canvasToBlob(canvas), fileName(m.export_png(), '.png'));
+				track('export.done', { kind, ms: performance.now() - started });
 				return;
 			}
 			const { createProposalPdf } = await import('$lib/report/pdf');
@@ -467,9 +555,11 @@
 				imageryCredits: credits
 			});
 			downloadBlob(blob, fileName(m.export_pdf(), '.pdf'));
+			track('export.done', { kind, ms: performance.now() - started });
 		} catch (error) {
 			console.error('Export failed:', error);
-			alert(m.export_failed());
+			showToast(m.export_failed(), 'error');
+			track('export.failed', { kind });
 		} finally {
 			exporting = null;
 		}
@@ -491,7 +581,10 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="bg-neutral relative h-svh w-full overflow-hidden">
+<div
+	class="bg-neutral relative h-svh w-full overflow-hidden"
+	class:toolbar-open={drawing || aligning}
+>
 	<div
 		class="absolute inset-0"
 		class:cursor-crosshair={drawing}
@@ -504,7 +597,6 @@
 			options={MAP_OPTIONS}
 			onclick={handleMapClick}
 			onmousemove={handleMouseMove}
-			onzoomanim={(e: L.ZoomAnimEvent) => updateView(e.zoom)}
 			onzoomend={() => updateView()}
 			onmoveend={() => updateView()}
 			bind:instance={map}
@@ -672,7 +764,9 @@
 	</div>
 
 	<aside
-		class="panel absolute inset-x-2 bottom-2 z-[1000] flex max-h-[42svh] flex-col overflow-y-auto overscroll-contain backdrop-blur-md md:inset-x-auto md:top-3 md:bottom-3 md:left-3 md:max-h-none md:w-[22rem] md:overflow-hidden"
+		class="panel absolute inset-x-2 bottom-2 z-[1000] flex {addressOpen
+			? 'max-md:max-h-[78svh]'
+			: 'max-md:max-h-[42svh]'} flex-col overflow-y-auto overscroll-contain backdrop-blur-md md:inset-x-auto md:top-3 md:bottom-3 md:left-3 md:max-h-none md:w-[22rem] md:overflow-hidden"
 		data-testid="sidebar"
 	>
 		<header
@@ -737,6 +831,7 @@
 					bind:value={project.customer.address}
 					placeholder={m.customer_address_placeholder()}
 					onresolve={locateCustomer}
+					onopenchange={(open) => (addressOpen = open)}
 				/>
 			</div>
 
@@ -767,7 +862,7 @@
 					label={m.align_imagery_tooltip()}
 					variant={aligning ? 'soft-amber' : 'subtle'}
 					size="xs"
-					onclick={() => (aligning ? (aligning = false) : startAligning())}
+					onclick={() => (aligning ? stopAligning() : startAligning())}
 				/>
 			</div>
 			{#if mapType === 'satellite' && !aligning && availableOrthophotos.length > 0}
@@ -780,14 +875,15 @@
 					<Button
 						size="xs"
 						grow
+						class="min-w-0"
 						variant={imagerySource === 'official' ? 'soft-blue' : 'ghost'}
 						aria-pressed={imagerySource === 'official'}
-						title={m.imagery_official_hint()}
-						onclick={() => (imagerySource = 'official')}
-					>
-						{m.imagery_official({
+						title={m.imagery_official_title({
 							region: availableOrthophotos.map((source) => source.region).join(' · ')
 						})}
+						onclick={() => chooseImagery('official')}
+					>
+						<span class="truncate">{m.imagery_official_short()}</span>
 					</Button>
 					<Button
 						size="xs"
@@ -795,7 +891,7 @@
 						variant={imagerySource === 'esri' ? 'soft-blue' : 'ghost'}
 						aria-pressed={imagerySource === 'esri'}
 						title={m.imagery_esri_hint()}
-						onclick={() => (imagerySource = 'esri')}
+						onclick={() => chooseImagery('esri')}
 					>
 						{m.imagery_esri()}
 					</Button>
@@ -896,10 +992,7 @@
 							variant="soft-red"
 							size="xs"
 							class="ml-auto"
-							onclick={() => {
-								project.roofs = [];
-								selectedId = null;
-							}}
+							onclick={() => (confirmClearRoofs = true)}
 						/>
 					</div>
 					<div class="space-y-2">
@@ -1046,12 +1139,12 @@
 
 	{#if drawing}
 		<div
-			class="panel fade_in absolute top-3 left-1/2 z-[1000] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-3 py-2 pr-2 pl-4 backdrop-blur-md md:left-[calc(50%+11.75rem)] md:flex-nowrap"
+			class="panel fade_in absolute top-3 left-1/2 z-[1000] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-3 py-2 pr-2 pl-4 backdrop-blur-md md:left-[calc(50%+11.75rem)] md:max-w-[calc(100%-24rem)]"
 		>
 			<Badge tone={points.length < 2 ? 'orange' : 'amber'} size="sm">
 				{points.length < 2 ? m.step_eave() : m.step_outline()}
 			</Badge>
-			<span class="text-base-content/80 flex items-center gap-1.5 text-sm md:whitespace-nowrap">
+			<span class="text-base-content/80 flex items-center gap-1.5 text-sm">
 				{#if points.length < 2}
 					<span class="size-2.5 rounded-full" style:background-color={EAVE_START_COLOR}></span>
 					<span class="text-base-content/40">→</span>
@@ -1105,10 +1198,10 @@
 
 	{#if aligning}
 		<div
-			class="panel fade_in absolute top-3 left-1/2 z-[1000] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-3 py-2 pr-2 pl-4 backdrop-blur-md md:left-[calc(50%+11.75rem)] md:flex-nowrap"
+			class="panel fade_in absolute top-3 left-1/2 z-[1000] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-3 py-2 pr-2 pl-4 backdrop-blur-md md:left-[calc(50%+11.75rem)] md:max-w-[calc(100%-24rem)]"
 		>
 			<Badge tone="amber" size="sm">{m.align_title()}</Badge>
-			<span class="text-base-content/80 text-sm md:whitespace-nowrap">{m.align_hint()}</span>
+			<span class="text-base-content/80 text-sm">{m.align_hint()}</span>
 			<div class="flex items-center gap-1">
 				<IconButton
 					icon={FluentArrowLeft24Regular}
@@ -1150,12 +1243,7 @@
 				disabled={imageryOffset.east === 0 && imageryOffset.north === 0}
 				onclick={() => (imageryOffset = { east: 0, north: 0 })}
 			/>
-			<Button
-				size="sm"
-				variant="success"
-				icon={FluentCheckmark24Regular}
-				onclick={() => (aligning = false)}
-			>
+			<Button size="sm" variant="success" icon={FluentCheckmark24Regular} onclick={stopAligning}>
 				{m.done()}
 			</Button>
 		</div>
@@ -1163,16 +1251,52 @@
 
 	{#if toast}
 		<div
-			class="panel fade_in text-base-content/85 absolute top-3 left-1/2 z-[1600] flex -translate-x-1/2 items-center gap-2 px-4 py-2 text-sm backdrop-blur-md md:left-[calc(50%+11.75rem)]"
+			class="panel fade_in absolute top-3 left-1/2 z-[1600] flex -translate-x-1/2 items-center gap-2 px-4 py-2 text-sm backdrop-blur-md md:left-[calc(50%+11.75rem)] {toast.tone ===
+			'error'
+				? 'text-red-200'
+				: 'text-base-content/85'}"
 			role="status"
 		>
-			<FluentCheckmarkCircle24Regular class="text-success size-4" />
-			{toast}
+			{#if toast.tone === 'error'}
+				<FluentWarning24Regular class="text-error size-4" />
+			{:else}
+				<FluentCheckmarkCircle24Regular class="text-success size-4" />
+			{/if}
+			{toast.text}
 		</div>
+	{/if}
+
+	{#if project.customer.location}
+		<div class="absolute top-20 right-2.5 z-[1000]">
+			<IconButton
+				icon={FluentLocation24Filled}
+				label={m.show_on_map()}
+				variant="subtle"
+				size="sm"
+				onclick={showCustomerOnMap}
+			/>
+		</div>
+	{/if}
+
+	{#if confirmClearRoofs}
+		<ConfirmDialog
+			title={m.remove_all_roofs()}
+			message={m.remove_all_roofs_confirm()}
+			confirmLabel={m.remove_all_roofs()}
+			onconfirm={clearRoofs}
+			oncancel={() => (confirmClearRoofs = false)}
+		/>
 	{/if}
 </div>
 
 <style>
+	/* On tablet-width maps the toolbar and the zoom buttons compete for the top corner. */
+	@media (max-width: 1023px) {
+		:global(.toolbar-open .leaflet-control-zoom) {
+			display: none;
+		}
+	}
+
 	.export-frame {
 		position: fixed;
 		inset: auto;

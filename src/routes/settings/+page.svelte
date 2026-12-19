@@ -8,6 +8,7 @@
 	import FluentDelete24Regular from '~icons/fluent/delete-24-regular';
 	import FluentCheckmarkCircle24Regular from '~icons/fluent/checkmark-circle-24-regular';
 	import FluentShieldLock24Regular from '~icons/fluent/shield-lock-24-regular';
+	import FluentCalendarDataBar24Regular from '~icons/fluent/calendar-data-bar-24-regular';
 	import { Button } from '$lib/components/ui';
 	import { persistedBranding } from '$lib/branding';
 	import LogoCropper from '$lib/components/LogoCropper.svelte';
@@ -15,6 +16,7 @@
 	import { getLocale, locales } from '$lib/paraglide/runtime';
 	import { chooseLanguage, LANGUAGE_KEY } from '$lib/language';
 	import { m } from '$lib/paraglide/messages';
+	import { track } from '$lib/telemetry';
 
 	const LANGUAGE_NAMES: Record<string, string> = { en: 'English', de: 'Deutsch' };
 
@@ -70,7 +72,7 @@
 				title={m.back_to_planner()}
 			/>
 			<h1 class="text-base-content flex-1 text-2xl">{m.settings_title()}</h1>
-			<span class="text-base-content/55 flex items-center gap-1 text-xs">
+			<span class="text-base-content/55 hidden items-center gap-1 text-xs sm:flex">
 				<FluentCheckmarkCircle24Regular class="text-success size-4" />
 				{m.saved_automatically()}
 			</span>
@@ -91,6 +93,7 @@
 						variant={languageChoice === choice ? 'primary' : 'subtle'}
 						onclick={() => {
 							languageChoice = choice;
+							track('language.changed', { locale: choice });
 							chooseLanguage(choice === 'auto' ? null : choice);
 						}}
 					>
@@ -210,6 +213,22 @@
 					{m.privacy()}
 				</Button>
 			</div>
+		</section>
+
+		<section class="panel fade_in p-5">
+			<h2 class="section-title mb-1">
+				<FluentCalendarDataBar24Regular class="size-5 text-violet-300" />
+				{m.diagnostics_title()}
+			</h2>
+			<p class="text-base-content/60 mb-4 text-sm">{m.diagnostics_hint()}</p>
+			<Button
+				href={resolve('/diagnostics')}
+				size="sm"
+				variant="subtle"
+				icon={FluentCalendarDataBar24Regular}
+			>
+				{m.diagnostics_open()}
+			</Button>
 		</section>
 	</main>
 </div>

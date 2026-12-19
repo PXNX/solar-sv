@@ -82,6 +82,13 @@
 					entfernen.
 				</p>
 				<p>
+					Eine optionale Nutzungsdiagnose für den Betreiber ist standardmäßig ausgeschaltet. Wenn
+					Sie sie in den Einstellungen einschalten, werden ausschließlich anonyme Zähler (z. B.
+					gezeichnete Dächer, Exportdauer, Ertragsquelle, Fehler) lokal in Ihrem Browser
+					gespeichert. Kundenname, Adresse, Dachumriss und Briefe werden nie erfasst, und es werden
+					keine Daten an einen Server übertragen.
+				</p>
+				<p>
 					Wenn Sie als Berater/in Daten Ihrer Kundinnen und Kunden eingeben, sind Sie für diese
 					Verarbeitung selbst verantwortlich. Bitte geben Sie nur die Daten ein, die Sie für das
 					Angebot benötigen, und informieren Sie Ihre Kunden entsprechend.
@@ -153,8 +160,10 @@
 				<p>
 					Wir setzen keine Cookies, keine Analyse- oder Tracking-Werkzeuge und keine Werbung ein.
 					Die Speicherung im Browser (Abschnitte 2 und 7) ist für die von Ihnen gewünschte Funktion
-					unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Schriftarten werden von unserem eigenen
-					Server geladen, nicht von Drittanbietern.
+					unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Die optionale Nutzungsdiagnose aus
+					Abschnitt 2 ist standardmäßig aus, verbleibt ausschließlich auf Ihrem Gerät und wird nicht
+					an Dritte übermittelt. Schriftarten werden von unserem eigenen Server geladen, nicht von
+					Drittanbietern.
 				</p>
 
 				<h2>9. Ihre Rechte</h2>
@@ -183,6 +192,12 @@
 					details) are stored only in your browser's local storage. They are not sent to us or
 					stored on our servers. You can delete them at any time by clearing this site's data in
 					your browser.
+				</p>
+				<p>
+					Optional usage diagnostics for the operator are off by default. If you enable them in
+					Settings, only anonymous counters (for example roofs drawn, export duration, yield source,
+					errors) are stored locally in your browser. Customer names, addresses, roof outlines and
+					letters are never recorded, and no data is sent to a server.
 				</p>
 				<p>
 					If you enter data about your customers, you are responsible for that processing. Please
@@ -248,7 +263,9 @@
 				<p>
 					We use no cookies, no analytics or tracking tools and no advertising. Browser storage
 					(sections 2 and 7) is strictly necessary for the functions you request (Section 25(2)(2)
-					TDDDG). Fonts are served from our own server, not by third parties.
+					TDDDG). The optional usage diagnostics from section 2 are off by default, stay on your
+					device and are not shared with third parties. Fonts are served from our own server, not by
+					third parties.
 				</p>
 
 				<h2>9. Your rights</h2>

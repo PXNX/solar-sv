@@ -1,5 +1,3 @@
-import html2canvas from 'html2canvas-pro';
-
 interface RenderOptions {
 	/** CSS size to render; defaults to the element's current size. */
 	width?: number;
@@ -10,8 +8,10 @@ interface RenderOptions {
 /**
  * Renders `element` to a canvas. Map tiles must be loaded with CORS for this to work.
  * With an explicit size the element may be larger than the viewport (e.g. on phones).
+ * The library is imported on demand so it stays out of the planner's initial bundle.
  */
-export function renderElement(element: HTMLElement, options: RenderOptions = {}) {
+export async function renderElement(element: HTMLElement, options: RenderOptions = {}) {
+	const { default: html2canvas } = await import('html2canvas-pro');
 	const width = options.width ?? element.offsetWidth;
 	const height = options.height ?? element.offsetHeight;
 	return html2canvas(element, {

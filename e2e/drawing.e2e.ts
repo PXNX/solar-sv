@@ -136,6 +136,7 @@ test.describe('drawing roof faces', () => {
 		await cards.nth(0).getByRole('button', { name: 'Delete roof' }).click();
 		await expect(cards).toHaveCount(1);
 		await page.getByRole('button', { name: 'Remove all roofs' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Remove all roofs' }).click();
 		await expect(cards).toHaveCount(0);
 	});
 
@@ -144,5 +145,39 @@ test.describe('drawing roof faces', () => {
 		await page.getByLabel('Roof name').fill('South garage');
 		await page.reload();
 		await expect(page.getByLabel('Roof name')).toHaveValue('South garage');
+	});
+
+	test('module settings persist across reloads', async ({ page }) => {
+		await page.getByText('Module', { exact: true }).click();
+		await page.getByLabel('Length (m)').fill('2');
+		await page.getByLabel('Power (Wp)').fill('500');
+		await page.reload();
+		await page.getByText('Module', { exact: true }).click();
+		await expect(page.getByLabel('Length (m)')).toHaveValue('2');
+		await expect(page.getByLabel('Power (Wp)')).toHaveValue('500');
+	});
+
+	test('focusing a roof card selects it for keyboard users', async ({ page }) => {
+		await drawRoof(page, { x: -80, y: 0 });
+		await drawRoof(page, { x: 120, y: 0 });
+		const cards = page.getByTestId('roof-card');
+		await cards.nth(1).getByLabel('Roof name').focus();
+		await expect(cards.nth(1)).toHaveClass(/roof-card-selected/);
+	});
+
+	test('removing all roofs asks first', async ({ page }) => {
+		await drawRoof(page);
+		const cards = page.getByTestId('roof-card');
+		const removeAll = page.getByRole('button', { name: 'Remove all roofs' });
+
+		await removeAll.click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect(cards).toHaveCount(1);
+
+		await removeAll.click();
+		await dialog.getByRole('button', { name: 'Remove all roofs' }).click();
+		await expect(cards).toHaveCount(0);
 	});
 });

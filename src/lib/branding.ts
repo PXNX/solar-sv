@@ -27,15 +27,28 @@ export const DEFAULT_BRANDING: Branding = {
 
 export const DEFAULT_CUSTOMER: Customer = { name: '', address: '', location: null };
 
+/** Reads branding from untrusted storage: wrong types fall back to the defaults. */
+export function normalizeBranding(stored: unknown): Branding {
+	if (!stored || typeof stored !== 'object' || Array.isArray(stored))
+		return { ...DEFAULT_BRANDING };
+	const value = stored as Partial<Record<keyof Branding, unknown>>;
+	const text = (field: unknown, fallback: string) => (typeof field === 'string' ? field : fallback);
+	return {
+		companyName: text(value.companyName, DEFAULT_BRANDING.companyName),
+		consultant: text(value.consultant, DEFAULT_BRANDING.consultant),
+		email: text(value.email, DEFAULT_BRANDING.email),
+		phone: text(value.phone, DEFAULT_BRANDING.phone),
+		website: text(value.website, DEFAULT_BRANDING.website),
+		logo: typeof value.logo === 'string' ? value.logo : null
+	};
+}
+
 export function persistedBranding() {
 	return createPersistentState<Branding>(
 		'solar-branding',
 		DEFAULT_BRANDING,
 		JSON.stringify,
-		(v) => ({
-			...DEFAULT_BRANDING,
-			...JSON.parse(v)
-		})
+		(value) => normalizeBranding(JSON.parse(value))
 	);
 }
 

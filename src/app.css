@@ -186,6 +186,19 @@
 		animation: fadeInAnimation 0.25s ease-in;
 	}
 
+	/* Respect the OS setting: no pop, no fade, no pulse-driven layout shifts. */
+	@media (prefers-reduced-motion: reduce) {
+		.fade_in {
+			animation: none;
+		}
+
+		.flinch:active:hover,
+		.flinch:active:focus {
+			animation: none;
+			transform: none;
+		}
+	}
+
 	/* Leaflet chrome in the same surface language as the panels. */
 	.leaflet-container {
 		background-color: var(--color-base-300);
