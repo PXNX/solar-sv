@@ -96,5 +96,10 @@ export default defineConfig({
 	server: {
 		allowedHosts: true,
 		port: 3021
+	},
+
+	build: {
+		// Native browsers only (PWA used on current Chrome/Safari/Firefox): no downleveling.
+		target: 'esnext'
 	}
 });
