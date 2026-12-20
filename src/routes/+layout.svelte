@@ -4,10 +4,10 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { pwaInfo } from 'virtual:pwa-info';
-	import ReloadPrompt from '$lib/components/ReloadPrompt.svelte';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { trackInstallability } from '$lib/pwa.svelte';
-	import { track } from '$lib/telemetry';
+	import ReloadPrompt from '#lib/components/ReloadPrompt.svelte';
+	import { getLocale } from '#lib/paraglide/runtime';
+	import { trackInstallability } from '#lib/pwa.svelte';
+	import { track } from '#lib/telemetry';
 	import { page } from '$app/state';
 
 	let { children } = $props();

@@ -147,6 +147,13 @@
 	.editorial-title {
 		font-family: var(--font-editorial);
 		letter-spacing: -0.02em;
+		/* Balance short headings, avoid orphans in running text. */
+		text-wrap: balance;
+	}
+
+	p,
+	li {
+		text-wrap: pretty;
 	}
 
 	/* Tactile press animation used on every clickable surface. */
@@ -197,6 +204,19 @@
 			animation: none;
 			transform: none;
 		}
+	}
+
+	/* Native modal dialogs: one backdrop for the whole app. */
+	dialog::backdrop {
+		background-color: color-mix(in oklab, var(--color-neutral) 60%, transparent);
+		backdrop-filter: blur(3px);
+		/* ::backdrop is not a scroll container by default, so it would ignore overscroll-behavior. */
+		overflow: hidden;
+		overscroll-behavior: contain;
+	}
+
+	dialog:modal {
+		overscroll-behavior: contain;
 	}
 
 	/* Leaflet chrome in the same surface language as the panels. */

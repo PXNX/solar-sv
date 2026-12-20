@@ -8,8 +8,8 @@
 	import FluentShieldLock24Regular from '~icons/fluent/shield-lock-24-regular';
 	import FluentCheckmarkCircle24Regular from '~icons/fluent/checkmark-circle-24-regular';
 	import FluentWarning24Regular from '~icons/fluent/warning-24-regular';
-	import { Badge, Button } from '$lib/components/ui';
-	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+	import { Badge, Button } from '#lib/components/ui';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import {
 		clearDiagnostics,
 		diagnosticsEnabled,
@@ -21,9 +21,9 @@
 		summarizeEvents,
 		type DiagnosticEvent,
 		type StorageEntry
-	} from '$lib/telemetry';
-	import { formatNumber, formatRelative } from '$lib/utils/format';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/telemetry';
+	import { formatNumber, formatRelative } from '#lib/utils/format';
+	import { m } from '#lib/paraglide/messages';
 
 	let enabled = $state(false);
 	let events = $state<DiagnosticEvent[]>([]);
@@ -234,9 +234,9 @@
 										: 'bg-base-content/10'}"
 									style:height="{Math.max(day.count > 0 ? 6 : 2, (day.count / maxDayCount) * 76)}px"
 								></div>
-								<span class="text-base-content/40 text-[0.6rem] tabular-nums"
-									>{day.day.slice(8)}</span
-								>
+								<span class="text-base-content/40 text-[0.6rem] tabular-nums">
+									{day.day.slice(8)}
+								</span>
 							</div>
 						{/each}
 					</div>
@@ -291,9 +291,9 @@
 					<div class="divide-base-content/8 mt-2 divide-y">
 						{#each topEvents as [name, count] (name)}
 							<div class="flex items-center gap-3 py-2 text-sm">
-								<span class="text-base-content/80 min-w-0 flex-1 truncate font-mono text-xs"
-									>{name}</span
-								>
+								<span class="text-base-content/80 min-w-0 flex-1 truncate font-mono text-xs">
+									{name}
+								</span>
 								<span class="text-base-content/50 w-10 text-right text-xs tabular-nums">
 									{formatNumber(count)}
 								</span>
@@ -324,9 +324,9 @@
 					<div class="py-1.5">
 						<div class="flex items-baseline justify-between gap-2 text-sm">
 							<span class="truncate">{storageLabel(entry.key)}</span>
-							<span class="text-base-content/50 shrink-0 text-xs tabular-nums"
-								>{bytes(entry.bytes)}</span
-							>
+							<span class="text-base-content/50 shrink-0 text-xs tabular-nums">
+								{bytes(entry.bytes)}
+							</span>
 						</div>
 						<div class="bg-base-content/8 mt-1 h-1.5 rounded-full">
 							<div

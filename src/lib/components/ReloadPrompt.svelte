@@ -2,8 +2,8 @@
 	import { useRegisterSW } from 'virtual:pwa-register/svelte';
 	import FluentArrowSync24Regular from '~icons/fluent/arrow-sync-24-regular';
 	import FluentCloudCheckmark24Regular from '~icons/fluent/cloud-checkmark-24-regular';
-	import { Button } from '$lib/components/ui';
-	import { m } from '$lib/paraglide/messages';
+	import { Button } from '#lib/components/ui';
+	import { m } from '#lib/paraglide/messages';
 
 	const { needRefresh, offlineReady, updateServiceWorker } = useRegisterSW({
 		onRegisteredSW(_url, registration) {
@@ -30,7 +30,7 @@
 			<Button size="sm" variant="subtle" onclick={() => needRefresh.set(false)}>
 				{m.pwa_later()}
 			</Button>
-			<Button size="sm" onclick={() => updateServiceWorker(true)}>{m.pwa_reload()}</Button>
+			<Button size="sm" onclick={() => updateServiceWorker()}>{m.pwa_reload()}</Button>
 		{:else}
 			<FluentCloudCheckmark24Regular class="text-success size-5 shrink-0" />
 			<span class="text-base-content/85 pr-2 text-sm">{m.pwa_offline_ready()}</span>

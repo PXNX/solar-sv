@@ -1,5 +1,5 @@
 import type { LatLng } from './layout';
-import { track } from '$lib/telemetry';
+import { track } from '#lib/telemetry';
 
 export interface RoofYield {
 	/** kWh per kWp and year. */

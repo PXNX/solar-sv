@@ -2,9 +2,9 @@
 	import FluentCrop24Regular from '~icons/fluent/crop-24-regular';
 	import FluentCheckmark24Regular from '~icons/fluent/checkmark-24-regular';
 	import FluentArrowReset24Regular from '~icons/fluent/arrow-reset-24-regular';
-	import { Button } from '$lib/components/ui';
-	import { cropToDataUrl, type CropRect } from '$lib/branding';
-	import { m } from '$lib/paraglide/messages';
+	import { Button } from '#lib/components/ui';
+	import { cropToDataUrl, type CropRect } from '#lib/branding';
+	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
 		/** Object URL of the picked file. */

@@ -7,19 +7,19 @@
 	import FluentDelete24Regular from '~icons/fluent/delete-24-regular';
 	import FluentHistory24Regular from '~icons/fluent/history-24-regular';
 	import FluentLocation24Regular from '~icons/fluent/location-24-regular';
-	import { Badge, Button, IconButton } from '$lib/components/ui';
-	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
-	import { archive, persistedHistory, persistedProject, type Project } from '$lib/projects';
+	import { Badge, Button, IconButton } from '#lib/components/ui';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { archive, persistedHistory, persistedProject, type Project } from '#lib/projects';
 	import {
 		DEFAULT_SETTINGS,
 		layoutRoof,
 		normalizeSettings,
 		type PanelSettings
-	} from '$lib/solar/layout';
-	import { createPersistentState } from '$lib/utils/storeutils';
-	import { formatDate, formatEuro, formatNumber } from '$lib/utils/format';
-	import { m } from '$lib/paraglide/messages';
-	import { track } from '$lib/telemetry';
+	} from '#lib/solar/layout';
+	import { createPersistentState } from '#lib/utils/storeutils';
+	import { formatDate, formatEuro, formatNumber } from '#lib/utils/format';
+	import { m } from '#lib/paraglide/messages';
+	import { track } from '#lib/telemetry';
 	import { onMount } from 'svelte';
 
 	const [storedHistory, saveHistory] = persistedHistory();
@@ -131,7 +131,7 @@
 			{:else}
 				<ul class="space-y-2">
 					{#each filtered as project (project.id)}
-						{@const stats = summary(project)}
+						{const stats = $derived(summary(project))}
 						<li class="panel-interactive fade_in p-4">
 							<div class="min-w-0">
 								<h2

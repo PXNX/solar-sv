@@ -4,7 +4,7 @@
  * (2024), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0).
  */
 
-import type { LatLng } from '$lib/solar/layout';
+import type { LatLng } from '#lib/solar/layout';
 
 /** Tolerance of the simplification in degrees; views are widened by more than this. */
 export const REGION_TOLERANCE = 0.02;

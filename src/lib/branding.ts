@@ -1,4 +1,4 @@
-import { createPersistentState } from '$lib/utils/storeutils';
+import { createPersistentState } from '#lib/utils/storeutils';
 
 export interface Branding {
 	companyName: string;

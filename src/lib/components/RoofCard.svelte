@@ -1,10 +1,10 @@
 <script lang="ts">
 	import FluentDelete24Regular from '~icons/fluent/delete-24-regular';
 	import FluentArrowUp24Filled from '~icons/fluent/arrow-up-24-filled';
-	import { IconButton } from '$lib/components/ui';
-	import type { PanelSettings, Roof, RoofLayout } from '$lib/solar/layout';
-	import { compassLabel, formatEuro, formatNumber } from '$lib/utils/format';
-	import { m } from '$lib/paraglide/messages';
+	import { IconButton } from '#lib/components/ui';
+	import type { PanelSettings, Roof, RoofLayout } from '#lib/solar/layout';
+	import { compassLabel, formatEuro, formatNumber } from '#lib/utils/format';
+	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
 		roof: Roof;
@@ -35,8 +35,10 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
-	class="roof-card panel-interactive fade_in relative overflow-hidden p-3 pl-4"
-	class:roof-card-selected={selected}
+	class={[
+		'roof-card panel-interactive fade_in relative overflow-hidden p-3 pl-4',
+		{ 'roof-card-selected': selected }
+	]}
 	style:--roof-color={color}
 	data-testid="roof-card"
 	onclick={onselect}

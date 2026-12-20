@@ -2,11 +2,11 @@
 	import { resolve } from '$app/paths';
 	import FluentArrowLeft24Regular from '~icons/fluent/arrow-left-24-regular';
 	import FluentWarning24Regular from '~icons/fluent/warning-24-regular';
-	import { Button } from '$lib/components/ui';
-	import { OPERATOR, PRIVACY_UPDATED, operatorComplete } from '$lib/legal';
-	import { formatDate } from '$lib/utils/format';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { m } from '$lib/paraglide/messages';
+	import { Button } from '#lib/components/ui';
+	import { OPERATOR, PRIVACY_UPDATED, operatorComplete } from '#lib/legal';
+	import { formatDate } from '#lib/utils/format';
+	import { getLocale } from '#lib/paraglide/runtime';
+	import { m } from '#lib/paraglide/messages';
 
 	const german = getLocale() === 'de';
 </script>
@@ -75,9 +75,9 @@
 				<p>
 					Der Solarplaner läuft vollständig in Ihrem Browser. Kundennamen, Adressen, eingezeichnete
 					Dachflächen, Wirtschaftlichkeitsangaben, der Kundenverlauf sowie Ihr Branding (Logo,
-					Firmenname, Kontaktdaten) werden ausschließlich lokal im Speicher Ihres Browsers (<em
-						>localStorage</em
-					>) abgelegt. Diese Daten werden nicht an uns übermittelt und nicht auf unseren Servern
+					Firmenname, Kontaktdaten) werden ausschließlich lokal im Speicher Ihres Browsers (<em>
+						localStorage
+					</em>) abgelegt. Diese Daten werden nicht an uns übermittelt und nicht auf unseren Servern
 					gespeichert. Sie können sie jederzeit löschen, indem Sie die Websitedaten in Ihrem Browser
 					entfernen.
 				</p>

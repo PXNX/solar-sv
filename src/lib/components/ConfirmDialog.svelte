@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { Button } from '$lib/components/ui';
-	import { m } from '$lib/paraglide/messages';
+	import { Button } from '#lib/components/ui';
+	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
 		title: string;
@@ -21,51 +20,34 @@
 		oncancel
 	}: Props = $props();
 
-	let dialog: HTMLDivElement;
+	let dialog: HTMLDialogElement;
 
-	onMount(() => {
-		// A destructive dialog opens on the safe choice; Escape cancels too.
-		dialog.querySelector<HTMLElement>('button')?.focus();
-	});
+	/** Attachment: opens the dialog as a modal as soon as it is in the DOM. */
+	function openOnMount(node: HTMLDialogElement) {
+		if (!node.open) node.showModal();
+	}
 
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Tab') return;
-		const focusables = [
-			...dialog.querySelectorAll<HTMLElement>(
-				'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-			)
-		];
-		if (focusables.length === 0) return;
-		const first = focusables[0];
-		const last = focusables[focusables.length - 1];
-		if (event.shiftKey && document.activeElement === first) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && document.activeElement === last) {
-			event.preventDefault();
-			first.focus();
-		}
+	function handleClose() {
+		// The form's method=dialog buttons set returnValue; Esc/back gesture leave it empty.
+		if (dialog.returnValue === 'confirm') onconfirm();
+		else oncancel();
+		dialog.returnValue = '';
 	}
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && oncancel()} />
-
-<div
+<!-- Native modal: the browser provides focus containment, inert background and Esc handling. -->
+<dialog
 	bind:this={dialog}
-	class="fade_in bg-neutral/70 fixed inset-0 z-[3000] grid place-items-center overflow-y-auto p-4 backdrop-blur-sm"
-	role="dialog"
-	tabindex="-1"
-	aria-modal="true"
+	{@attach openOnMount}
+	class="panel bg-base-100! fade_in m-auto w-[calc(100%-2rem)] max-w-sm p-5"
 	aria-labelledby="confirm-title"
 	aria-describedby="confirm-message"
-	onkeydown={handleKeydown}
+	onclose={handleClose}
 >
-	<div class="panel bg-base-100! fade_in w-full max-w-sm p-5">
-		<h2 id="confirm-title" class="editorial-title text-base-content text-lg">{title}</h2>
-		<p id="confirm-message" class="text-base-content/65 mt-1.5 text-sm">{message}</p>
-		<div class="mt-5 flex flex-wrap justify-end gap-2">
-			<Button variant="ghost" onclick={oncancel}>{m.cancel()}</Button>
-			<Button variant={danger ? 'danger' : 'primary'} onclick={onconfirm}>{confirmLabel}</Button>
-		</div>
-	</div>
-</div>
+	<h2 id="confirm-title" class="editorial-title text-base-content text-lg">{title}</h2>
+	<p id="confirm-message" class="text-base-content/65 mt-1.5 text-sm">{message}</p>
+	<form method="dialog" class="mt-5 flex flex-wrap justify-end gap-2">
+		<Button variant="ghost" value="cancel" autofocus>{m.cancel()}</Button>
+		<Button variant={danger ? 'danger' : 'primary'} value="confirm">{confirmLabel}</Button>
+	</form>
+</dialog>

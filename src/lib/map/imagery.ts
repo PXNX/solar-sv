@@ -10,7 +10,7 @@
  * working open service yet.
  */
 
-import type { LatLng } from '$lib/solar/layout';
+import type { LatLng } from '#lib/solar/layout';
 import { REGIONS, REGION_TOLERANCE } from './regions.ts';
 
 interface SourceConfig {

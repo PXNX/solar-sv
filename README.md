@@ -4,7 +4,7 @@ A rooftop PV planner for sales consultants. Look up the customer's address, trac
 satellite imagery, and the app lays out modules at the correct pitch and estimates yield, costs and
 payback. You can then hand the customer a roof plan (PNG) and a proposal (PDF).
 
-Built with SvelteKit 2 and Svelte 5, Leaflet via [sveaflet](https://github.com/sveaflet/sveaflet),
+Built with SvelteKit 3 and Svelte 5, Leaflet via [sveaflet](https://github.com/sveaflet/sveaflet),
 Tailwind 4 and daisyUI 5. It runs entirely on [Bun](https://bun.sh), both locally and on Vercel.
 
 ## Features
@@ -55,7 +55,7 @@ Tailwind 4 and daisyUI 5. It runs entirely on [Bun](https://bun.sh), both locall
 
 ## Getting started
 
-Requires [Bun](https://bun.sh) 1.4 or newer. Node.js is not needed.
+Requires [Bun](https://bun.sh) 1.5 or newer. Node.js is not needed.
 
 ```sh
 bun install
@@ -84,12 +84,12 @@ To also hit the real PVGIS API, set `PVGIS=1`.
 
 `vercel.json` pins `bunVersion`, so installs, builds and the server function all run on Bun, and sets
 the security headers (CSP, `nosniff`, frame deny, referrer and permissions policy). When the
-`VERCEL` environment variable is present, `svelte.config.js` switches to `@sveltejs/adapter-vercel`
-with the `experimental_bun1.x` runtime. No further setup is needed.
+`VERCEL` environment variable is present, `vite.config.ts` switches to `@sveltejs/adapter-vercel`
+with the `bun1.x` runtime. No further setup is needed.
 
 ### Docker / self-hosted
 
-Without `VERCEL`, the app builds with `svelte-adapter-bun`:
+Without `VERCEL`, the app builds with `@sveltejs/adapter-bun` (precompressed assets):
 
 ```sh
 docker build -t solar-planner .

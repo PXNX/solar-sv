@@ -43,14 +43,14 @@
 	import FluentCheckmarkCircle24Regular from '~icons/fluent/checkmark-circle-24-regular';
 	import FluentWarning24Regular from '~icons/fluent/warning-24-regular';
 
-	import { Badge, Button, IconButton } from '$lib/components/ui';
-	import RoofCard from '$lib/components/RoofCard.svelte';
-	import AddressInput, { type ResolvedAddress } from '$lib/components/AddressInput.svelte';
-	import EconomicsPanel from '$lib/components/EconomicsPanel.svelte';
-	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
-	import { computeEconomics } from '$lib/solar/economics';
-	import { cachedYield, estimateYield, fetchYield, yieldKey } from '$lib/solar/yield';
-	import { roofColor } from '$lib/solar/colors';
+	import { Badge, Button, IconButton } from '#lib/components/ui';
+	import RoofCard from '#lib/components/RoofCard.svelte';
+	import AddressInput, { type ResolvedAddress } from '#lib/components/AddressInput.svelte';
+	import EconomicsPanel from '#lib/components/EconomicsPanel.svelte';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { computeEconomics } from '#lib/solar/economics';
+	import { cachedYield, estimateYield, fetchYield, yieldKey } from '#lib/solar/yield';
+	import { roofColor } from '#lib/solar/colors';
 	import {
 		DEFAULT_SETTINGS,
 		facingAzimuth,
@@ -60,21 +60,21 @@
 		type PanelSettings,
 		type Roof,
 		type RoofLayout
-	} from '$lib/solar/layout';
-	import { persistedBranding } from '$lib/branding';
-	import { visibleOrthophotos } from '$lib/map/imagery';
+	} from '#lib/solar/layout';
+	import { persistedBranding } from '#lib/branding';
+	import { visibleOrthophotos } from '#lib/map/imagery';
 	import {
 		archive,
 		isEmptyProject,
 		newProject,
 		persistedHistory,
 		persistedProject
-	} from '$lib/projects';
-	import { createPersistentState, asFiniteNumber, asObject } from '$lib/utils/storeutils';
-	import { canvasToBlob, downloadBlob, renderElement } from '$lib/utils/screenshot';
-	import { compassLabel, formatEuro, formatNumber } from '$lib/utils/format';
-	import { m } from '$lib/paraglide/messages';
-	import { track } from '$lib/telemetry';
+	} from '#lib/projects';
+	import { createPersistentState, asFiniteNumber, asObject } from '#lib/utils/storeutils';
+	import { canvasToBlob, downloadBlob, renderElement } from '#lib/utils/screenshot';
+	import { compassLabel, formatEuro, formatNumber } from '#lib/utils/format';
+	import { m } from '#lib/paraglide/messages';
+	import { track } from '#lib/telemetry';
 
 	const STUTTGART: LatLng = [48.7758, 9.1829];
 	const DEFAULT_PITCH = 35;
@@ -332,6 +332,11 @@
 		toastTimer = setTimeout(() => (toast = null), tone === 'error' ? 6000 : 3500);
 	}
 
+	/** Attachment: opens the onboarding dialog as a modal as soon as it is in the DOM. */
+	function openOnMount(node: HTMLDialogElement) {
+		if (!node.open) node.showModal();
+	}
+
 	function handleMapClick(e: L.LeafletMouseEvent) {
 		if (drawing) points.push([e.latlng.lat, e.latlng.lng]);
 	}
@@ -545,7 +550,7 @@
 				track('export.done', { kind, ms: performance.now() - started });
 				return;
 			}
-			const { createProposalPdf } = await import('$lib/report/pdf');
+			const { createProposalPdf } = await import('#lib/report/pdf');
 			const [branding] = persistedBranding();
 			const blob = createProposalPdf({
 				branding,
@@ -587,13 +592,13 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div
-	class="bg-neutral relative h-svh w-full overflow-hidden"
-	class:toolbar-open={drawing || aligning}
+	class={[
+		'bg-neutral relative h-svh w-full overflow-hidden',
+		{ 'toolbar-open': drawing || aligning }
+	]}
 >
 	<div
-		class="absolute inset-0"
-		class:cursor-crosshair={drawing}
-		class:export-frame={exportMode}
+		class={['absolute inset-0', { 'cursor-crosshair': drawing, 'export-frame': exportMode }]}
 		style:--export-width="{EXPORT_FRAME.width}px"
 		style:--export-height="{EXPORT_FRAME.height}px"
 		bind:this={mapElement}
@@ -613,13 +618,13 @@
 					bind:instance={imageryLayer}
 				/>
 				{#each orthophotos as source (source.id)}
-					{@const options = {
+					{const options = $derived({
 						...TILE_OPTIONS,
 						maxNativeZoom: source.maxNativeZoom,
 						bounds: source.bounds,
 						pane: 'orthophotos',
 						attribution: source.attribution
-					}}
+					})}
 					{#if source.kind === 'wms'}
 						<TileLayerWMS
 							url={source.url}
@@ -663,9 +668,9 @@
 			{/if}
 
 			{#each project.roofs as roof, i (roof.id)}
-				{@const layout = layouts[i]}
-				{@const selected = selectedId === roof.id}
-				{@const color = roofColor(i)}
+				{const layout = $derived(layouts[i])}
+				{const selected = $derived(selectedId === roof.id)}
+				{const color = $derived(roofColor(i))}
 				<Polygon
 					latLngs={roof.outline}
 					options={{
@@ -694,8 +699,7 @@
 				<Marker latLng={layout.center} options={{ interactive: false, keyboard: false }}>
 					<DivIcon options={{ className: 'roof-label', iconSize: [0, 0] }}>
 						<div
-							class="roof-label-content"
-							class:roof-label-selected={selected}
+							class={['roof-label-content', { 'roof-label-selected': selected }]}
 							style:--roof-color={color}
 						>
 							<span class="roof-label-number">{i + 1}</span>
@@ -757,8 +761,10 @@
 							<div class="facing-preview" data-testid="facing-preview-marker">
 								<span
 									class="facing-preview-arrow"
-									style:transform="rotate({drawingPreview.azimuth}deg)">↑</span
+									style:transform="rotate({drawingPreview.azimuth}deg)"
 								>
+									↑
+								</span>
 								{compassLabel(drawingPreview.azimuth)}
 							</div>
 						</DivIcon>
@@ -929,8 +935,9 @@
 				<summary class="flex cursor-pointer list-none items-center gap-2.5 select-none">
 					<FluentOptions24Regular class="text-primary size-4" />
 					<span class="flex-1">
-						<span class="editorial-title text-base-content block text-base">{m.module_title()}</span
-						>
+						<span class="editorial-title text-base-content block text-base">
+							{m.module_title()}
+						</span>
 						<span class="text-base-content/55 block text-xs tabular-nums">
 							{formatNumber(settings.length, 2)} × {formatNumber(settings.width, 2)} m ·
 							{settings.watts} Wp · {formatEuro(settings.cost)}
@@ -1101,14 +1108,14 @@
 	</aside>
 
 	{#if onboarding}
-		<div
-			class="fade_in bg-neutral/45 absolute inset-0 z-[1500] grid place-items-center overflow-y-auto p-4 backdrop-blur-[2px] md:pl-[23.5rem]"
-			role="dialog"
-			aria-modal="true"
+		<!-- Native modal: background content is inert and Esc is handled by the browser. -->
+		<dialog
+			{@attach openOnMount}
+			class="panel bg-base-100! fade_in m-auto w-[calc(100%-2rem)] max-w-md p-6 lg:translate-x-[11.75rem]"
 			aria-labelledby="onboarding-title"
+			onclose={() => (onboarding = false)}
 		>
 			<form
-				class="panel bg-base-100! w-full max-w-md p-6"
 				onsubmit={(e) => {
 					e.preventDefault();
 					startPlanning();
@@ -1162,7 +1169,7 @@
 					<Button type="submit" icon={FluentEdit24Regular}>{m.start_planning()}</Button>
 				</div>
 			</form>
-		</div>
+		</dialog>
 	{/if}
 
 	{#if drawing}
@@ -1185,8 +1192,10 @@
 					<span
 						class="inline-block"
 						style:transform="rotate({drawingPreview.azimuth}deg)"
-						data-testid="facing-preview-arrow">↑</span
+						data-testid="facing-preview-arrow"
 					>
+						↑
+					</span>
 					<span data-testid="facing-preview">
 						{m.facing_preview({
 							direction: compassLabel(drawingPreview.azimuth),

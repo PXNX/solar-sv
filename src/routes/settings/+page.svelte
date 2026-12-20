@@ -9,14 +9,14 @@
 	import FluentCheckmarkCircle24Regular from '~icons/fluent/checkmark-circle-24-regular';
 	import FluentShieldLock24Regular from '~icons/fluent/shield-lock-24-regular';
 	import FluentCalendarDataBar24Regular from '~icons/fluent/calendar-data-bar-24-regular';
-	import { Button } from '$lib/components/ui';
-	import { persistedBranding } from '$lib/branding';
-	import LogoCropper from '$lib/components/LogoCropper.svelte';
-	import { pwa, promptInstall } from '$lib/pwa.svelte';
-	import { getLocale, locales } from '$lib/paraglide/runtime';
-	import { chooseLanguage, LANGUAGE_KEY } from '$lib/language';
-	import { m } from '$lib/paraglide/messages';
-	import { track } from '$lib/telemetry';
+	import { Button } from '#lib/components/ui';
+	import { persistedBranding } from '#lib/branding';
+	import LogoCropper from '#lib/components/LogoCropper.svelte';
+	import { pwa, promptInstall } from '#lib/pwa.svelte';
+	import { getLocale, locales } from '#lib/paraglide/runtime';
+	import { chooseLanguage, LANGUAGE_KEY } from '#lib/language';
+	import { m } from '#lib/paraglide/messages';
+	import { track } from '#lib/telemetry';
 
 	const LANGUAGE_NAMES: Record<string, string> = { en: 'English', de: 'Deutsch' };
 
@@ -152,7 +152,7 @@
 					onchange={handleLogo}
 				/>
 			</div>
-			<p class="field-hint -mt-2 mb-4" class:text-red-300!={logoError}>{m.logo_hint()}</p>
+			<p class="field-hint -mt-2 mb-4 {logoError ? 'text-red-300!' : ''}">{m.logo_hint()}</p>
 
 			<div class="grid gap-3 sm:grid-cols-2">
 				{#each textFields as field (field.key)}

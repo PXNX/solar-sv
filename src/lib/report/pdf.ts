@@ -1,11 +1,11 @@
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
-import type { Branding, Customer } from '$lib/branding';
-import type { PanelSettings, Roof, RoofLayout } from '$lib/solar/layout';
-import type { Economics, EconomicsResult } from '$lib/solar/economics';
-import type { RoofYield } from '$lib/solar/yield';
-import { compassLabel, formatDate, formatEuro, formatNumber } from '$lib/utils/format';
-import { m } from '$lib/paraglide/messages';
+import type { Branding, Customer } from '#lib/branding';
+import type { PanelSettings, Roof, RoofLayout } from '#lib/solar/layout';
+import type { Economics, EconomicsResult } from '#lib/solar/economics';
+import type { RoofYield } from '#lib/solar/yield';
+import { compassLabel, formatDate, formatEuro, formatNumber } from '#lib/utils/format';
+import { m } from '#lib/paraglide/messages';
 
 export interface ProposalInput {
 	branding: Branding;

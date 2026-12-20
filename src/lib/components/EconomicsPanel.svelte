@@ -2,10 +2,10 @@
 	import FluentMoney24Regular from '~icons/fluent/money-24-regular';
 	import FluentChevronDown24Regular from '~icons/fluent/chevron-down-24-regular';
 	import FluentPerson24Regular from '~icons/fluent/person-24-regular';
-	import { Button } from '$lib/components/ui';
-	import { HOUSEHOLD_PRESETS, type Economics, type EconomicsResult } from '$lib/solar/economics';
-	import { formatEuro, formatNumber } from '$lib/utils/format';
-	import { m } from '$lib/paraglide/messages';
+	import { Button } from '#lib/components/ui';
+	import { HOUSEHOLD_PRESETS, type Economics, type EconomicsResult } from '#lib/solar/economics';
+	import { formatEuro, formatNumber } from '#lib/utils/format';
+	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
 		economics: Economics;

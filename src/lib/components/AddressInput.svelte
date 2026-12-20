@@ -8,9 +8,9 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import FluentLocation24Regular from '~icons/fluent/location-24-regular';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { m } from '$lib/paraglide/messages';
-	import { track } from '$lib/telemetry';
+	import { getLocale } from '#lib/paraglide/runtime';
+	import { m } from '#lib/paraglide/messages';
+	import { track } from '#lib/telemetry';
 
 	interface NominatimResult {
 		display_name: string;

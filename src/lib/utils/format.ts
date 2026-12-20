@@ -1,5 +1,5 @@
-import { getLocale } from '$lib/paraglide/runtime';
-import { m } from '$lib/paraglide/messages';
+import { getLocale } from '#lib/paraglide/runtime';
+import { m } from '#lib/paraglide/messages';
 
 // Intl constructors are surprisingly expensive and the UI formats numbers on every render,
 // so one formatter per locale and option set is kept around instead of building new ones.

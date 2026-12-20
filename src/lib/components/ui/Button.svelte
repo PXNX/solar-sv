@@ -56,8 +56,7 @@
 	<a
 		{...rest}
 		{href}
-		class={classes}
-		class:btn-disabled={disabled || loading}
+		class={[classes, { 'btn-disabled': disabled || loading }]}
 		aria-disabled={disabled || loading ? 'true' : undefined}
 		tabindex={disabled || loading ? -1 : undefined}
 	>

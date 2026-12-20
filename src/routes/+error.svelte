@@ -3,8 +3,8 @@
 	import { page } from '$app/state';
 	import FluentWarning24Regular from '~icons/fluent/warning-24-regular';
 	import FluentHome24Regular from '~icons/fluent/home-24-regular';
-	import { Button } from '$lib/components/ui';
-	import { m } from '$lib/paraglide/messages';
+	import { Button } from '#lib/components/ui';
+	import { m } from '#lib/paraglide/messages';
 
 	const notFound = $derived(page.status === 404);
 </script>

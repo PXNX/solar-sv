@@ -1,7 +1,7 @@
-import { normalizeSettings, type PanelSettings, type Roof } from '$lib/solar/layout';
-import { DEFAULT_CUSTOMER, type Customer } from '$lib/branding';
-import { DEFAULT_ECONOMICS, type Economics } from '$lib/solar/economics';
-import { createPersistentState } from '$lib/utils/storeutils';
+import { normalizeSettings, type PanelSettings, type Roof } from '#lib/solar/layout';
+import { DEFAULT_CUSTOMER, type Customer } from '#lib/branding';
+import { DEFAULT_ECONOMICS, type Economics } from '#lib/solar/economics';
+import { createPersistentState } from '#lib/utils/storeutils';
 
 /** Everything that belongs to one customer: who, where, and the drawn roofs. */
 export interface Project {
