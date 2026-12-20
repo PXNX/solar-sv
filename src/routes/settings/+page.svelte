@@ -202,33 +202,32 @@
 			{:else}
 				<p class="text-base-content/60 text-sm">{m.install_unavailable()}</p>
 			{/if}
-
-			<div class="border-base-content/10 mt-5 border-t pt-4">
-				<Button
-					href={resolve('/privacy')}
-					size="sm"
-					variant="ghost"
-					icon={FluentShieldLock24Regular}
-				>
-					{m.privacy()}
-				</Button>
-			</div>
 		</section>
 
 		<section class="panel fade_in p-5">
 			<h2 class="section-title mb-1">
-				<FluentCalendarDataBar24Regular class="size-5 text-violet-300" />
-				{m.diagnostics_title()}
+				<FluentShieldLock24Regular class="size-5 text-violet-300" />
+				{m.privacy_and_data()}
 			</h2>
 			<p class="text-base-content/60 mb-4 text-sm">{m.diagnostics_hint()}</p>
-			<Button
-				href={resolve('/diagnostics')}
-				size="sm"
-				variant="subtle"
-				icon={FluentCalendarDataBar24Regular}
-			>
-				{m.diagnostics_open()}
-			</Button>
+			<div class="flex flex-wrap gap-1.5">
+				<Button
+					href={resolve('/privacy')}
+					size="sm"
+					variant="subtle"
+					icon={FluentShieldLock24Regular}
+				>
+					{m.privacy()}
+				</Button>
+				<Button
+					href={resolve('/diagnostics')}
+					size="sm"
+					variant="subtle"
+					icon={FluentCalendarDataBar24Regular}
+				>
+					{m.diagnostics_open()}
+				</Button>
+			</div>
 		</section>
 	</main>
 </div>

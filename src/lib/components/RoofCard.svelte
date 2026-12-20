@@ -69,7 +69,7 @@
 		<IconButton
 			icon={FluentDelete24Regular}
 			label={m.delete_roof()}
-			size="xs"
+			size="sm"
 			class="text-base-content/50 hover:bg-red-600/15 hover:text-red-300"
 			onclick={(e) => {
 				e.stopPropagation();
@@ -89,8 +89,7 @@
 			max="60"
 			step="1"
 			bind:value={roof.pitch}
-			class="range range-xs w-full"
-			style:--range-fg={color}
+			class="range range-sm w-full py-1"
 			aria-label={m.pitch()}
 		/>
 	</label>

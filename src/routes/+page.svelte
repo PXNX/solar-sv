@@ -25,6 +25,7 @@
 	import FluentDeleteDismiss24Regular from '~icons/fluent/delete-dismiss-24-regular';
 	import FluentOptions24Regular from '~icons/fluent/options-24-regular';
 	import FluentChevronDown24Regular from '~icons/fluent/chevron-down-24-regular';
+	import FluentChevronUp24Regular from '~icons/fluent/chevron-up-24-regular';
 	import FluentHome24Regular from '~icons/fluent/home-24-regular';
 	import FluentArrowMove24Regular from '~icons/fluent/arrow-move-24-regular';
 	import FluentArrowLeft24Regular from '~icons/fluent/arrow-left-24-regular';
@@ -204,6 +205,10 @@
 	let toastTimer: ReturnType<typeof setTimeout>;
 	/** True while the address suggestions are open, so the mobile sheet can grow. */
 	let addressOpen = $state(false);
+	/** Onboarding dialog: reserve room for the suggestion list so it never covers the actions. */
+	let onboardingAddressOpen = $state(false);
+	/** On phones the sheet can be pulled up over the map when the details matter. */
+	let sheetExpanded = $state(false);
 	/** Roof list awaiting "remove all" confirmation. */
 	let confirmClearRoofs = $state(false);
 
@@ -764,24 +769,33 @@
 	</div>
 
 	<aside
-		class="panel absolute inset-x-2 bottom-2 z-[1000] flex {addressOpen
+		class="panel absolute inset-x-2 bottom-2 z-[1000] flex {addressOpen || sheetExpanded
 			? 'max-md:max-h-[78svh]'
 			: 'max-md:max-h-[42svh]'} flex-col overflow-y-auto overscroll-contain backdrop-blur-md md:inset-x-auto md:top-3 md:bottom-3 md:left-3 md:max-h-none md:w-[22rem] md:overflow-hidden"
 		data-testid="sidebar"
 	>
 		<header
-			class="border-base-content/10 border-b bg-linear-to-br from-amber-500/20 via-rose-500/10 to-sky-500/15 p-4"
+			class="border-base-content/10 border-b bg-linear-to-br from-amber-500/20 via-rose-500/10 to-sky-500/15 p-3 md:p-4"
 		>
 			<div class="flex items-center gap-3">
 				<div
-					class="bg-primary/15 text-primary grid size-10 shrink-0 place-items-center rounded-full"
+					class="bg-primary/15 text-primary grid size-8 shrink-0 place-items-center rounded-full md:size-10"
 				>
-					<FluentWeatherSunny24Filled class="size-5" />
+					<FluentWeatherSunny24Filled class="size-4 md:size-5" />
 				</div>
 				<div class="min-w-0 flex-1">
-					<h1 class="text-base-content text-xl leading-tight">{m.app_name()}</h1>
-					<p class="text-base-content/60 text-xs">{m.app_tagline()}</p>
+					<h1 class="text-base-content text-base leading-tight md:text-xl">{m.app_name()}</h1>
+					<p class="text-base-content/60 hidden text-xs md:block">{m.app_tagline()}</p>
 				</div>
+				<IconButton
+					icon={sheetExpanded ? FluentChevronDown24Regular : FluentChevronUp24Regular}
+					label={sheetExpanded ? m.sheet_collapse() : m.sheet_expand()}
+					variant="subtle"
+					size="sm"
+					class="md:hidden"
+					aria-expanded={sheetExpanded || addressOpen}
+					onclick={() => (sheetExpanded = !sheetExpanded)}
+				/>
 				<Button
 					href={resolve('/history')}
 					shape="circle"
@@ -802,7 +816,7 @@
 				/>
 			</div>
 
-			<div class="mt-4 space-y-2">
+			<div class="mt-3 space-y-2">
 				<div class="flex items-center justify-between">
 					<span class="field-label mb-0!">{m.customer_title()}</span>
 					<Button
@@ -861,7 +875,8 @@
 					icon={FluentArrowMove24Regular}
 					label={m.align_imagery_tooltip()}
 					variant={aligning ? 'soft-amber' : 'subtle'}
-					size="xs"
+					size="sm"
+					aria-pressed={aligning}
 					onclick={() => (aligning ? stopAligning() : startAligning())}
 				/>
 			</div>
@@ -899,7 +914,7 @@
 			{/if}
 		</header>
 
-		<div class="space-y-4 p-4 md:flex-1 md:overflow-y-auto">
+		<div class="space-y-3 p-3 md:flex-1 md:space-y-4 md:overflow-y-auto md:p-4">
 			<Button
 				block
 				variant={drawing ? 'soft-amber' : 'primary'}
@@ -976,10 +991,22 @@
 			{/if}
 
 			{#if project.roofs.length === 0}
-				<div class="panel-muted fade_in p-8 text-center">
+				<div class="panel-muted fade_in p-6 text-center">
 					<FluentHome24Regular class="text-base-content/25 mx-auto size-8" />
 					<h3 class="editorial-title text-base-content mt-3 text-lg">{m.empty_title()}</h3>
 					<p class="text-base-content/60 mt-1.5 text-sm">{m.empty_hint()}</p>
+					<ol class="text-base-content/60 mx-auto mt-4 max-w-56 space-y-2 text-left text-xs">
+						{#each [m.empty_step_building, m.empty_step_eave, m.empty_step_outline] as step, i (i)}
+							<li class="flex items-start gap-2.5">
+								<span
+									class="bg-primary/15 text-primary grid size-5 shrink-0 place-items-center rounded-full text-[0.65rem] font-semibold"
+								>
+									{i + 1}
+								</span>
+								<span class="pt-0.5">{step()}</span>
+							</li>
+						{/each}
+					</ol>
 				</div>
 			{:else}
 				<div>
@@ -1111,12 +1138,13 @@
 						bind:value={project.customer.name}
 					/>
 				</label>
-				<div class="mb-2">
+				<div class="mb-2 {onboardingAddressOpen ? 'min-h-80' : ''}">
 					<span class="field-label">{m.customer_address()}</span>
 					<AddressInput
 						bind:value={project.customer.address}
 						placeholder={m.customer_address_placeholder()}
 						onresolve={locateCustomer}
+						onopenchange={(open) => (onboardingAddressOpen = open)}
 					/>
 				</div>
 				{#if project.customer.location}
@@ -1139,7 +1167,7 @@
 
 	{#if drawing}
 		<div
-			class="panel fade_in absolute top-3 left-1/2 z-[1000] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-3 py-2 pr-2 pl-4 backdrop-blur-md md:left-[calc(50%+11.75rem)] md:max-w-[calc(100%-24rem)]"
+			class="panel fade_in absolute top-3 left-1/2 z-[1000] flex w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-3 py-2 pr-2 pl-4 backdrop-blur-md md:right-3 md:left-[23.5rem] md:w-auto md:translate-x-0 md:justify-center"
 		>
 			<Badge tone={points.length < 2 ? 'orange' : 'amber'} size="sm">
 				{points.length < 2 ? m.step_eave() : m.step_outline()}
@@ -1198,7 +1226,7 @@
 
 	{#if aligning}
 		<div
-			class="panel fade_in absolute top-3 left-1/2 z-[1000] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-3 py-2 pr-2 pl-4 backdrop-blur-md md:left-[calc(50%+11.75rem)] md:max-w-[calc(100%-24rem)]"
+			class="panel fade_in absolute top-3 left-1/2 z-[1000] flex w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-3 py-2 pr-2 pl-4 backdrop-blur-md md:right-3 md:left-[23.5rem] md:w-auto md:translate-x-0 md:justify-center"
 		>
 			<Badge tone="amber" size="sm">{m.align_title()}</Badge>
 			<span class="text-base-content/80 text-sm">{m.align_hint()}</span>
@@ -1251,7 +1279,7 @@
 
 	{#if toast}
 		<div
-			class="panel fade_in absolute top-3 left-1/2 z-[1600] flex -translate-x-1/2 items-center gap-2 px-4 py-2 text-sm backdrop-blur-md md:left-[calc(50%+11.75rem)] {toast.tone ===
+			class="panel fade_in absolute top-3 left-1/2 z-[1600] flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 px-4 py-2 text-sm backdrop-blur-md md:left-[calc(50%+11.75rem)] {toast.tone ===
 			'error'
 				? 'text-red-200'
 				: 'text-base-content/85'}"

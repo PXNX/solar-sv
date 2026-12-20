@@ -101,6 +101,9 @@
 				<FluentHistory24Regular class="text-base-content/25 mx-auto size-10" />
 				<h2 class="editorial-title text-base-content mt-4 text-lg">{m.history_empty()}</h2>
 				<p class="text-base-content/60 mt-2 text-sm">{m.history_empty_hint()}</p>
+				<Button href={resolve('/')} variant="subtle" size="sm" class="mt-5">
+					{m.back_to_planner()}
+				</Button>
 			</div>
 		{:else}
 			<div class="relative mb-4">
@@ -121,31 +124,38 @@
 					<FluentSearch24Regular class="text-base-content/25 mx-auto size-8" />
 					<h2 class="editorial-title text-base-content mt-3 text-lg">{m.history_no_matches()}</h2>
 					<p class="text-base-content/60 mt-1.5 text-sm">{m.history_no_matches_hint()}</p>
+					<Button variant="ghost" size="sm" class="mt-4" onclick={() => (query = '')}>
+						{m.clear_search()}
+					</Button>
 				</div>
 			{:else}
 				<ul class="space-y-2">
 					{#each filtered as project (project.id)}
 						{@const stats = summary(project)}
 						<li class="panel-interactive fade_in p-4">
-							<div class="flex items-start gap-3">
-								<div class="min-w-0 flex-1">
-									<h2
-										class="editorial-title text-base-content truncate text-lg"
-										title={project.customer.name || m.unnamed_customer()}
-									>
-										{project.customer.name || m.unnamed_customer()}
-									</h2>
-									{#if project.customer.address}
-										<p class="text-base-content/65 flex items-center gap-1 text-sm">
-											<FluentLocation24Regular class="size-4 shrink-0" />
-											<span class="truncate">{project.customer.address}</span>
-										</p>
-									{/if}
-									<p class="text-base-content/50 mt-1 text-xs">
-										{m.history_updated({ date: formatDate(new Date(project.updatedAt)) })}
+							<div class="min-w-0">
+								<h2
+									class="editorial-title text-base-content truncate text-lg"
+									title={project.customer.name || m.unnamed_customer()}
+								>
+									{project.customer.name || m.unnamed_customer()}
+								</h2>
+								{#if project.customer.address}
+									<p class="text-base-content/65 flex items-start gap-1 text-sm">
+										<FluentLocation24Regular class="mt-0.5 size-4 shrink-0" />
+										<span class="min-w-0">{project.customer.address}</span>
 									</p>
-								</div>
-								<div class="flex shrink-0 items-center gap-1">
+								{/if}
+								<p class="text-base-content/50 mt-1 text-xs">
+									{m.history_updated({ date: formatDate(new Date(project.updatedAt)) })}
+								</p>
+							</div>
+							<div class="mt-3 flex flex-wrap items-center gap-1">
+								<Badge tone="neutral">{m.history_roofs({ count: project.roofs.length })}</Badge>
+								<Badge tone="blue">{formatNumber(stats.panels)} {m.stat_modules()}</Badge>
+								<Badge tone="amber">{formatNumber(stats.kwp, 1)} kWp</Badge>
+								<Badge tone="neutral">{formatEuro(stats.cost)}</Badge>
+								<div class="ml-auto flex items-center gap-1">
 									<Button size="sm" icon={FluentFolderOpen24Regular} onclick={() => open(project)}>
 										{m.open()}
 									</Button>
@@ -157,12 +167,6 @@
 										onclick={() => (pendingDelete = project)}
 									/>
 								</div>
-							</div>
-							<div class="mt-2.5 flex flex-wrap gap-1">
-								<Badge tone="neutral">{m.history_roofs({ count: project.roofs.length })}</Badge>
-								<Badge tone="blue">{formatNumber(stats.panels)} {m.stat_modules()}</Badge>
-								<Badge tone="amber">{formatNumber(stats.kwp, 1)} kWp</Badge>
-								<Badge tone="neutral">{formatEuro(stats.cost)}</Badge>
 							</div>
 						</li>
 					{/each}
