@@ -200,6 +200,41 @@
 	let drawing = $state(false);
 	let points = $state<LatLng[]>([]);
 
+	/** Tile failures: a silent grey map becomes a message with a retry action. */
+	let tileErrors = $state(0);
+	let tilesLoaded = $state(0);
+
+	$effect(() => {
+		// Tile events fire on the layers, not the map, so follow every live tile layer.
+		const layers = [imageryLayer, streetLayer, ...Object.values(orthophotoLayers)].filter(
+			(layer): layer is L.TileLayer => !!layer
+		);
+		const onError = () => (tileErrors += 1);
+		const onLoad = () => {
+			tilesLoaded += 1;
+			// A single good tile means the map is not blank; drop the alarm.
+			if (tileErrors > 0) tileErrors = 0;
+		};
+		for (const layer of layers) {
+			layer.on('tileerror', onError);
+			layer.on('tileload', onLoad);
+		}
+		return () => {
+			for (const layer of layers) {
+				layer.off('tileerror', onError);
+				layer.off('tileload', onLoad);
+			}
+		};
+	});
+
+	function retryTiles() {
+		tileErrors = 0;
+		tilesLoaded = 0;
+		imageryLayer?.redraw();
+		streetLayer?.redraw();
+		for (const layer of Object.values(orthophotoLayers)) layer?.redraw();
+	}
+
 	let onboarding = $state(isEmptyProject(storedProject));
 	let toast = $state<{ text: string; tone: 'success' | 'error' } | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout>;
@@ -341,11 +376,17 @@
 		if (drawing) points.push([e.latlng.lat, e.latlng.lng]);
 	}
 
-	/** Pointer position while drawing, to preview which way the roof will face. */
+	/**
+	 * Pointer position while drawing, to preview which way the roof will face. Read from the
+	 * container's DOM event: Leaflet's canvas renderer only forwards a mousemove to the map
+	 * every 32 ms while hovering a layer, which drops the move right after a click.
+	 */
 	let cursor = $state<LatLng | null>(null);
 
-	function handleMouseMove(e: L.LeafletMouseEvent) {
-		if (drawing && points.length >= 2) cursor = [e.latlng.lat, e.latlng.lng];
+	function handleMouseMove(e: MouseEvent) {
+		if (!drawing || !map) return;
+		const latlng = map.mouseEventToLatLng(e);
+		cursor = [latlng.lat, latlng.lng];
 	}
 
 	const EAVE_START_COLOR = '#ef4444';
@@ -602,11 +643,12 @@
 		style:--export-width="{EXPORT_FRAME.width}px"
 		style:--export-height="{EXPORT_FRAME.height}px"
 		bind:this={mapElement}
+		onmousemove={handleMouseMove}
+		role="presentation"
 	>
 		<Map
 			options={MAP_OPTIONS}
 			onclick={handleMapClick}
-			onmousemove={handleMouseMove}
 			onzoomend={() => updateView()}
 			onmoveend={() => updateView()}
 			bind:instance={map}
@@ -772,6 +814,25 @@
 				{/if}
 			{/if}
 		</Map>
+
+		{#if !exportMode && tileErrors > 0 && tilesLoaded === 0}
+			<div
+				class="panel pointer-events-none absolute top-1/2 left-1/2 z-[900] flex w-[min(20rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3 p-5 text-center backdrop-blur-md"
+				role="alert"
+			>
+				<FluentWarning24Regular class="text-warning size-8" />
+				<p class="text-base-content/80 text-sm">{m.map_unavailable()}</p>
+				<Button
+					size="sm"
+					variant="subtle"
+					icon={FluentArrowReset24Regular}
+					class="pointer-events-auto"
+					onclick={retryTiles}
+				>
+					{m.retry()}
+				</Button>
+			</div>
+		{/if}
 	</div>
 
 	<aside

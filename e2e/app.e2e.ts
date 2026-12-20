@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, startWithCustomer, test } from './fixtures';
+import { ORTHOPHOTO_HOSTS } from '../src/lib/map/imagery';
 
 test.describe('privacy policy', () => {
 	test('explains local storage and every third party', async ({ page }) => {
@@ -189,6 +190,38 @@ test.describe('state orthophotos', () => {
 		expect(requests.orthophotos).toEqual([]);
 		await expect(page.locator('.leaflet-control-attribution')).not.toContainText('LGL-BW');
 		await expect(page.getByTestId('imagery-choice')).toHaveCount(0);
+	});
+});
+
+test.describe('map failures', () => {
+	test('a failing tile server shows a retry instead of a silent blank map', async ({
+		page,
+		context
+	}) => {
+		// Registered after the fixture's tile mocks, so these abort them.
+		await context.route(/server\.arcgisonline\.com|tile\.openstreetmap\.org/, (route) =>
+			route.abort()
+		);
+		await context.route(
+			(url) => ORTHOPHOTO_HOSTS.includes(url.host),
+			(route) => route.abort()
+		);
+
+		let tileRequests = 0;
+		page.on('request', (request) => {
+			if (/arcgisonline|owsproxy|openstreetmap\.org\/.*\//.test(request.url())) tileRequests++;
+		});
+
+		await startWithCustomer(page);
+		const alert = page.getByRole('alert');
+		await expect(alert).toBeVisible();
+		await expect(alert).toContainText('The map imagery could not be loaded.');
+
+		const before = tileRequests;
+		await alert.getByRole('button', { name: 'Retry' }).click();
+		await expect.poll(() => tileRequests).toBeGreaterThan(before);
+		// Still unreachable: the message stays rather than pretending it worked.
+		await expect(alert).toBeVisible();
 	});
 });
 

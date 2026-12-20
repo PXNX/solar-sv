@@ -4,6 +4,8 @@
 	"app_tagline": "PV-Dachplanung",
 	"map_satellite": "Luftbild",
 	"map_street": "Karte",
+	"map_unavailable": "Das Kartenbild konnte nicht geladen werden.",
+	"retry": "Erneut versuchen",
 	"imagery_choice": "Luftbildquelle",
 	"imagery_official_short": "Amtlich",
 	"imagery_official_title": "Amtliche Luftbilder · {region}",

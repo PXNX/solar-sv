@@ -218,18 +218,20 @@
 	dialog:modal {
 		overscroll-behavior: contain;
 	}
+}
 
-	/* Leaflet chrome in the same surface language as the panels. */
-	.leaflet-container {
-		background-color: var(--color-base-300);
-		font-family: var(--font-sans);
-	}
+/* Leaflet chrome in the same surface language as the panels. Kept unlayered and
+   deliberately more specific than leaflet.css, whose unlayered defaults would
+   otherwise win over layered overrides (e.g. its light-grey map background). */
+.leaflet-container.leaflet-container {
+	background-color: var(--color-base-300);
+	font-family: var(--font-sans);
 
 	.leaflet-bar {
 		overflow: hidden;
-		border: 1px solid color-mix(in oklab, var(--color-base-content) 15%, transparent) !important;
-		border-radius: var(--radius-field) !important;
-		box-shadow: 0 14px 32px rgba(2, 10, 21, 0.25) !important;
+		border: 1px solid color-mix(in oklab, var(--color-base-content) 15%, transparent);
+		border-radius: var(--radius-field);
+		box-shadow: 0 14px 32px rgba(2, 10, 21, 0.25);
 	}
 
 	.leaflet-bar a,
@@ -250,7 +252,7 @@
 	}
 
 	.leaflet-control-attribution {
-		background-color: color-mix(in oklab, var(--color-base-100) 75%, transparent) !important;
+		background-color: color-mix(in oklab, var(--color-base-100) 75%, transparent);
 		color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
 		border-top-left-radius: 0.5rem;
 	}

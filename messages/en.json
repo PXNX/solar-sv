@@ -4,6 +4,8 @@
 	"app_tagline": "Rooftop PV layout",
 	"map_satellite": "Satellite",
 	"map_street": "Street",
+	"map_unavailable": "The map imagery could not be loaded.",
+	"retry": "Retry",
 	"imagery_choice": "Aerial imagery",
 	"imagery_official_short": "Official",
 	"imagery_official_title": "Official orthophotos · {region}",

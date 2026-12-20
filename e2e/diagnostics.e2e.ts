@@ -76,7 +76,10 @@ test.describe('local diagnostics', () => {
 
 		await page.getByRole('button', { name: 'Clear log' }).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Clear log' }).click();
-		expect(await page.evaluate(() => localStorage.getItem('solar-diagnostics-log'))).toBeNull();
+		// The native dialog's close event is queued as a task, so the clear lands a tick later.
+		await expect
+			.poll(() => page.evaluate(() => localStorage.getItem('solar-diagnostics-log')))
+			.toBeNull();
 		const events = Number(
 			(await page.getByTestId('diagnostics-events').innerText()).split('\n')[0]
 		);
