@@ -37,7 +37,7 @@ export default defineConfig({
 		}
 	],
 	webServer: {
-		command: 'bun run build && bun ./build/index.js',
+		command: 'bun run build && bun ./build/server',
 		port: PORT,
 		env: { PORT: String(PORT) },
 		reuseExistingServer: !process.env.CI,

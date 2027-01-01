@@ -1,0 +1,22 @@
+diff --git a/dist/context-Dam5nRkI.mjs b/dist/context-Dam5nRkI.mjs
+index 66577b890f50965ca0a090e888a41c246c1010ea..4c5640636883e18c2f54f6516add2f01ce568d9e 100644
+--- a/dist/context-Dam5nRkI.mjs
++++ b/dist/context-Dam5nRkI.mjs
+@@ -4,7 +4,16 @@ import path from "node:path";
+ import process from "node:process";
+ import { normalizePath } from "@unplugin-pwa/core/helpers";
+ import { createVitePWAContext } from "@unplugin-pwa/vite/vite-context";
+-import { findPackageJSON } from "node:module";
++import * as nodeModule from "node:module";
++// Bun does not implement node:module's findPackageJSON yet; resolve the
++// package.json through createRequire instead when it is missing.
++const findPackageJSON = nodeModule.findPackageJSON ?? ((specifier, basePath) => {
++	try {
++		return nodeModule.createRequire(basePath).resolve(`${specifier}/package.json`);
++	} catch {
++		return undefined;
++	}
++});
+ import { pathToFileURL } from "node:url";
+ import { getMajor } from "verkit";
+ // src/utils.ts

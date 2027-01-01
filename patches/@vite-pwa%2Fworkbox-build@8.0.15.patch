@@ -1,0 +1,21 @@
+diff --git a/dist/detector-DhMhccq1.mjs b/dist/detector-DhMhccq1.mjs
+index bcd23ebd993b6a5e72def403896cb865710a6800..8b89a4d78a95cd5ce56e879548d914be9b19b57a 100644
+--- a/dist/detector-DhMhccq1.mjs
++++ b/dist/detector-DhMhccq1.mjs
+@@ -7,7 +7,15 @@
+ */
+ import { n as __exportAll } from "./rolldown-runtime-C1vCxjx1.mjs";
+ import { t as BundlerNames } from "./utils-CoKZCXdC.mjs";
+-import { findPackageJSON } from "node:module";
++import * as nodeModule from "node:module";
++// Bun does not implement node:module's findPackageJSON yet.
++const findPackageJSON = nodeModule.findPackageJSON ?? ((specifier, basePath) => {
++	try {
++		return nodeModule.createRequire(basePath).resolve(`${specifier}/package.json`);
++	} catch {
++		return undefined;
++	}
++});
+ import { readFileSync } from "node:fs";
+ import { getMajor, isGreaterThanOrEqual } from "verkit";
+ // src/build/builder/detector.ts

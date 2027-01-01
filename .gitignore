@@ -6,3 +6,8 @@
 /test-results
 /playwright-report
 /blob-report
+
+# test coverage and local tooling
+coverage
+.spannercg/
+spannercg.json

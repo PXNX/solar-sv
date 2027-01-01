@@ -1,0 +1,15 @@
+diff --git a/dist/resolve-inspector-dist.mjs b/dist/resolve-inspector-dist.mjs
+index a3c9636b3c858b9d31d08abfa3954b22deb02892..7c2a40a49434d6f24fd9a84017177cde6b361df0 100644
+--- a/dist/resolve-inspector-dist.mjs
++++ b/dist/resolve-inspector-dist.mjs
+@@ -5,7 +5,9 @@
+ 
+   https://github.com/userquin/quini-pwa-monorepo/blob/main/LICENSE.
+ */
+-import { createRequire, findPackageJSON } from "node:module";
++import { createRequire } from "node:module";
++// Bun does not implement node:module's findPackageJSON yet.
++const findPackageJSON = (specifier, base) => createRequire(base).resolve(`${specifier}/package.json`);
+ import { dirname, resolve } from "node:path";
+ // src/resolve-inspector-dist.ts
+ /**
