@@ -32,7 +32,9 @@ export default defineConfig({
 				preprocess: [vitePreprocess()],
 				compilerOptions: { runes: true },
 				// Vercel sets VERCEL=1 during its builds; everywhere else (Docker, local) we build a standalone Bun server.
-				adapter: process.env.VERCEL ? vercel({ runtime: 'bun1.x' }) : bun({ precompress: true })
+				adapter: process.env.VERCEL
+					? vercel({ runtime: 'bun1.x' })
+					: bun({ buildOptions: { compile: { aot: true } } })
 			},
 			{
 				registerType: 'prompt',
